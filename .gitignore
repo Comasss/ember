@@ -11,6 +11,9 @@
 !Cargo.lock
 !Cargo.toml
 !CONTRIBUTING.md
+!LICENSE
+!NOTICE.md
+!PORTING.md
 !README.md
 !flake.lock
 !flake.nix
