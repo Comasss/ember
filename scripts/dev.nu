@@ -1,5 +1,5 @@
 # Desktop Phoenix dev loop on Windows, the nushell twin of `dev.ps1 -Desktop`: build the loader
-# and injector, copy plugins to Phoenix's home, restart Discord through the injector, and talk to
+# and injector, copy plugins to Ember's home, restart Discord through the injector, and talk to
 # the debug shell. `nu scripts/dev.nu help` lists the commands.
 
 const SHELL = "http://127.0.0.1:4242"
@@ -16,7 +16,7 @@ def is-phoenix [dir: string] {
 
 # The Discord Phoenix the injector starts, picked as it does: EMBER_DISCORD, else the install the
 # launcher saved, else the official installer's, else the newest build of a Discord Stable, PTB or
-# Canary install. A channel install keeps its data, and with it Ember's home, in <channel>\phoenix.
+# Canary install.
 def phoenix [] {
    let local = $env.LOCALAPPDATA
    let saved = $local | path join Ember discord.txt
@@ -40,19 +40,22 @@ def phoenix [] {
       let channel = ($app | path basename | str starts-with phoenix-) and ($root | path join Update.exe | path exists)
       return {
          app: $app
-         home: (if $channel { $root | path join phoenix ember } else { $local | path join DiscordPhoenix ember })
          # Any build of a channel install, so a Discord still running an older build stops too, and
          # Electron Discord beside it keeps running.
          under: (if $channel { $root | path join phoenix- } else { $"($app)\\" })
          # The channel install rather than its build, so the injector starts the newest. None for the
-         # official install, which injectors from before --discord start anyway.
+         # official install, which the injector finds by itself.
          discord: (if $channel { $root } else if $app != ($local | path join DiscordPhoenix app) { $app })
       }
    }
    error make {msg: "no Discord Phoenix install found, set EMBER_DISCORD to the folder it is installed in"}
 }
 
-def home [] { phoenix | get home }
+# Ember's home, as the loader picks it: plugins, launcher.conf and the debug shell's token.
+def home [] {
+   let set = $env.PHOENIX_HOME? | default ""
+   if $set != "" { $set } else { $env.LOCALAPPDATA | path join Ember }
+}
 
 def esbuild [] {
    let found = [
