@@ -157,7 +157,7 @@ let
     verdict = "passed" if status == 0 else "failed"
     if status != 0:
         machine.succeed("${as} grim /home/alice/screen.png")
-        machine.copy_from_vm("/home/alice/screen.png", "")
+        machine.copy_from_machine("/home/alice/screen.png")
         # Discord's own words on its access screen, read off the screen. Text that only looks
         # alike never makes the run pass: it can only turn drawing failures into skips.
         seen = machine.succeed("${as} tesseract /home/alice/screen.png stdout 2>/dev/null || true")
