@@ -119,7 +119,7 @@ static CONTROL_PRESS: AtomicBool = AtomicBool::new(false);
 // panel opened leaves its id's name behind; pool ids if plugins open panels
 // by the thousand.
 fn body_id(id: u64) -> String {
-   format!("sunbird-panel-{id}")
+   format!("ember-panel-{id}")
 }
 
 /// Whether a panel is open at all, which the shared page press handlers ask
@@ -625,7 +625,7 @@ fn place(card: RawDiv, at: (f32, f32)) -> Option<RawDiv> {
 unsafe fn panel_card(panel: &Drawn, window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
    let (id, minimized) = (panel.id, panel.minimized);
    let spec = &panel.spec;
-   let pal = crate::mana_theme::sunbird_palette();
+   let pal = crate::mana_theme::ember_palette();
    let mut card = gpui::v_stack(if minimized { 0.0 } else { BODY_GAP })?;
    gpui::style_div(&mut card, |s| {
       // Its own width, never squeezed into what is left of the window

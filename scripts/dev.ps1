@@ -80,9 +80,9 @@ function Get-DebugHeaders {
    # The loader writes the token under the running install's data folder:
    # DiscordPhoenix for the official install, <channel>\phoenix for a Discord
    # channel install. Take the most recently written, which is the live one.
-   $roots = @("DiscordPhoenix\sunbird")
+   $roots = @("DiscordPhoenix\ember")
    foreach ($ch in 'Discord', 'DiscordCanary', 'DiscordPTB', 'DiscordDevelopment') {
-      $roots += "$ch\phoenix\sunbird"
+      $roots += "$ch\phoenix\ember"
    }
    $tokenFile = $roots |
       ForEach-Object { Join-Path $env:LOCALAPPDATA "$_\debug-shell-token" } |
@@ -90,7 +90,7 @@ function Get-DebugHeaders {
       Sort-Object { (Get-Item $_).LastWriteTime } -Descending |
       Select-Object -First 1
    if (-not $tokenFile) { return @{} }
-   @{ "X-Sunbird-Token" = (Get-Content $tokenFile -Raw).Trim() }
+   @{ "X-Ember-Token" = (Get-Content $tokenFile -Raw).Trim() }
 }
 
 # Whether $dir holds Phoenix's executable. Electron Discord shares its names
@@ -101,15 +101,15 @@ function Test-Phoenix([string]$dir) {
       -not (Test-Path (Join-Path $dir "Update.exe"))
 }
 
-# The Discord Phoenix the injector starts, picked as it does: SUNBIRD_DISCORD,
+# The Discord Phoenix the injector starts, picked as it does: EMBER_DISCORD,
 # else the install the launcher saved, else the official installer's, else the
 # newest build of a Discord Stable, PTB or Canary install. A channel install
-# keeps its data, and with it Sunbird's home, in <channel>\phoenix.
+# keeps its data, and with it Ember's home, in <channel>\phoenix.
 function Get-Phoenix {
    $local = $env:LOCALAPPDATA
-   $saved = Join-Path $local "Sunbird\discord.txt"
-   $dirs = if ($env:SUNBIRD_DISCORD) {
-      @($env:SUNBIRD_DISCORD)
+   $saved = Join-Path $local "Ember\discord.txt"
+   $dirs = if ($env:EMBER_DISCORD) {
+      @($env:EMBER_DISCORD)
    } else {
       @(if (Test-Path $saved) { (Get-Content $saved -Raw).Trim() }) +
          @("DiscordPhoenix", "Discord", "DiscordPTB", "DiscordCanary" | ForEach-Object { Join-Path $local $_ })
@@ -147,7 +147,7 @@ function Get-Phoenix {
       return [pscustomobject]@{
          App     = $app
          Exe     = $exe
-         Home    = if ($channel) { Join-Path $root "phoenix\sunbird" } else { Join-Path $local "DiscordPhoenix\sunbird" }
+         Home    = if ($channel) { Join-Path $root "phoenix\ember" } else { Join-Path $local "DiscordPhoenix\ember" }
          # Any build of a channel install, so a Discord still running an
          # older build stops too, and Electron Discord beside it keeps running.
          Under   = if ($channel) { Join-Path $root "phoenix-" } else { "$app\" }
@@ -157,7 +157,7 @@ function Get-Phoenix {
          Discord = if ($channel) { $root } elseif ($app -ne (Join-Path $local "DiscordPhoenix\app")) { $app }
       }
    }
-   throw "No Discord Phoenix install found$(if ($env:SUNBIRD_DISCORD) { " in $env:SUNBIRD_DISCORD" }). Set SUNBIRD_DISCORD to the folder it is installed in."
+   throw "No Discord Phoenix install found$(if ($env:EMBER_DISCORD) { " in $env:EMBER_DISCORD" }). Set EMBER_DISCORD to the folder it is installed in."
 }
 
 function Stop-Phoenix($phoenix) {
@@ -288,7 +288,7 @@ if ($Change) {
    Write-Host "Change $Change at $($sha.Substring(0, 8))"
    $phoenix = Get-Phoenix
    Stop-Phoenix $phoenix
-   $env:SUNBIRD_DEVTOOLS = "1"
+   $env:EMBER_DEVTOOLS = "1"
    $injectArgs = @()
    if ($phoenix.Discord) { $injectArgs += "--discord", $phoenix.Discord }
    & (Join-Path $outDir "phoenix-inject.exe") @injectArgs (Join-Path $outDir "phoenix.dll")
@@ -354,7 +354,7 @@ if ($Desktop) {
          $injectArgs = @()
          if ($phoenix.Discord) { $injectArgs += "--discord", $phoenix.Discord }
          # The debug shell otherwise waits for DevTools to open; -Eval and friends need it.
-         $env:SUNBIRD_DEVTOOLS = "1"
+         $env:EMBER_DEVTOOLS = "1"
          $injectArgs += (Join-Path $outDir "phoenix.dll")
          & (Join-Path $outDir "phoenix-inject.exe") @injectArgs
          exit $LASTEXITCODE

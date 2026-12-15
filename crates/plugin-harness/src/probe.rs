@@ -1,4 +1,4 @@
-//! Checks a running client through its debug shell: that Sunbird's hooks
+//! Checks a running client through its debug shell: that Ember's hooks
 //! landed, that its plugins started, and that the rows of its cache the
 //! plugins read still parse as the rows the harness's Discord writes.
 //!
@@ -139,7 +139,7 @@ pub fn ask(shell: &str, token: &str, method: &str, path: &str, body: &[u8]) -> R
    stream.set_read_timeout(Some(WAIT)).map_err(failed)?;
    write!(
       stream,
-      "{method} {path} HTTP/1.1\r\nHost: {shell}\r\nX-Sunbird-Token: {token}\r\nContent-Length: \
+      "{method} {path} HTTP/1.1\r\nHost: {shell}\r\nX-Ember-Token: {token}\r\nContent-Length: \
        {}\r\nConnection: close\r\n\r\n",
       body.len()
    )
@@ -455,7 +455,7 @@ pub fn record_elements(shell: &str, token: &str, record: bool) -> Result<(), Err
    ask(shell, token, "POST", PATH, &body).map(drop)
 }
 
-/// A slot whose buttons Sunbird names.
+/// A slot whose buttons Ember names.
 struct Place {
    slot:   &'static str,
    /// The hook that draws them.
@@ -470,19 +470,19 @@ const PLACES: [Place; 3] = [
    Place {
       slot:   "composer-actions",
       hook:   "composer_buttons",
-      prefix: "sunbird-composer-",
+      prefix: "ember-composer-",
       anchor: "emoji-tooltip",
    },
    Place {
       slot:   "account-actions",
       hook:   "user_panel",
-      prefix: "sunbird-account-",
+      prefix: "ember-account-",
       anchor: "account-row",
    },
    Place {
       slot:   "header-actions",
       hook:   "toolbar",
-      prefix: "sunbird-header-",
+      prefix: "ember-header-",
       anchor: "channel-header",
    },
 ];

@@ -52,7 +52,7 @@ fn spawn_reaped(command: &mut Command) -> Result<(), Error> {
          }
       })?;
    let _ = thread::Builder::new()
-      .name("sunbird-reap".to_owned())
+      .name("ember-reap".to_owned())
       .spawn(move || child.wait());
    Ok(())
 }
@@ -84,7 +84,7 @@ fn osascript(line: &str, title: &str, body: &str) -> Option<String> {
       .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
-const AGENT_LABEL: &str = "tools.sunbird.launcher";
+const AGENT_LABEL: &str = "tools.ember.launcher";
 
 fn launch_agent() -> Option<PathBuf> {
    std::env::var_os("HOME")
@@ -132,16 +132,16 @@ impl DesktopHost for Host {
       .is_some_and(|button| button == "Yes")
    }
 
-   /// `$SUNBIRD`, which `sunbird-macos.sh` sets in the copy's
-   /// `LSEnvironment`, else where it installs `Sunbird.app`.
+   /// `$EMBER`, which `ember-macos.sh` sets in the copy's
+   /// `LSEnvironment`, else where it installs `Ember.app`.
    fn launcher() -> Option<PathBuf> {
       let home = std::env::var_os("HOME").map(PathBuf::from);
-      std::env::var_os("SUNBIRD")
+      std::env::var_os("EMBER")
          .map(PathBuf::from)
          .into_iter()
-         .chain([PathBuf::from("/Applications/Sunbird.app")])
-         .chain(home.map(|home| home.join("Applications/Sunbird.app")))
-         .find(|app| app.join("Contents/MacOS/sunbird").is_file())
+         .chain([PathBuf::from("/Applications/Ember.app")])
+         .chain(home.map(|home| home.join("Applications/Ember.app")))
+         .find(|app| app.join("Contents/MacOS/ember").is_file())
    }
 
    fn set_autostart(mode: Autostart) -> Result<(), Error> {
@@ -155,7 +155,7 @@ impl DesktopHost for Host {
          };
       }
       let app =
-         Self::launcher().ok_or_else(|| platform("Sunbird.app is not installed".to_owned()))?;
+         Self::launcher().ok_or_else(|| platform("Ember.app is not installed".to_owned()))?;
       let plist = format!(
          "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST \
           1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist \
@@ -484,7 +484,7 @@ struct Shortcut {
    run:       fn(),
 }
 
-/// Sunbird's shortcuts while Discord is focused: Command-Shift-X opens its
+/// Ember's shortcuts while Discord is focused: Command-Shift-X opens its
 /// `DevTools`, which Discord leaves free. Matched by physical key code so
 /// non-Latin layouts (Russian, Greek, etc.) trigger the same key.
 const KVK_ANSI_X: u16 = 0x07;
@@ -553,7 +553,7 @@ extern "C" fn key_down(_block: *const Block, event: Id) -> Id {
    };
    log::info!("shortcuts: key {}", shortcut.label);
    // Opening spawns a browser, which must not block the main thread.
-   spawn("sunbird-shortcut", shortcut.run);
+   spawn("ember-shortcut", shortcut.run);
    ptr::null_mut()
 }
 

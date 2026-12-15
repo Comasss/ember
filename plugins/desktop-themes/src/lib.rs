@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use sunbird::plugin::{
+use ember::plugin::{
    appearance::{
       Look,
       LookError,
@@ -122,7 +122,7 @@ fn chosen() -> String {
 
 struct DesktopThemes;
 
-#[sunbird_sdk::plugin(
+#[ember_sdk::plugin(
    platform: "desktop",
    grants: [],
    description: "Live .theme.css themes on Desktop Phoenix",

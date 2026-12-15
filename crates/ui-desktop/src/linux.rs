@@ -41,7 +41,7 @@ use crate::{
 /// The servers known to update a notification in place with the `value`
 /// hint: dunst and swaync draw it as a bar, Plasma (6.7) shows only the
 /// changing status text. GNOME Shell ignores the hint, and the rest are
-/// unknown, so they get Sunbird's own bar instead.
+/// unknown, so they get Ember's own bar instead.
 const PROGRESS_SERVERS: [&str; 3] = ["Plasma", "dunst", "swaync"];
 
 /// A shown notification: its id on the server, and the `notify-send` still
@@ -99,7 +99,7 @@ fn notify_caps() -> NotifyCaps {
          .iter()
          .all(|flag| help.contains(flag))
       {
-         log::info!("notifications: notify-send has no buttons or ids, Sunbird's pages show them");
+         log::info!("notifications: notify-send has no buttons or ids, Ember's pages show them");
          return NotifyCaps::default();
       }
       let call = |method: &str| {
@@ -135,7 +135,7 @@ fn notify_caps() -> NotifyCaps {
 /// `notify-send` with `flags`, in place of `tag`'s notification if it shows.
 fn notify_send(tag: &str, flags: Vec<String>, title: &str, body: &str) -> Command {
    let mut send = Command::new("notify-send");
-   send.args(["--app-name=Sunbird", "--print-id"]).args(flags);
+   send.args(["--app-name=Ember", "--print-id"]).args(flags);
    if let Some(id) = replace(tag) {
       send.arg(format!("--replace-id={id}"));
    }
@@ -169,7 +169,7 @@ fn ask(ask: &Ask<'_>) -> bool {
    let tag = ask.tag.to_owned();
    let held = Arc::clone(&waiting);
    thread::Builder::new()
-      .name("sunbird-ask".to_owned())
+      .name("ember-ask".to_owned())
       .spawn(move || {
          let mut lines = BufReader::new(stdout).lines().map_while(Result::ok);
          if let Some(id) = lines.next().and_then(|line| line.trim().parse().ok()) {
@@ -241,7 +241,7 @@ fn spawn_reaped(command: &mut Command) -> Result<(), Error> {
       }
    })?;
    let _ = thread::Builder::new()
-      .name("sunbird-reap".to_owned())
+      .name("ember-reap".to_owned())
       .spawn(move || child.wait());
    Ok(())
 }
@@ -266,13 +266,13 @@ fn data_home() -> Option<PathBuf> {
       .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
 }
 
-/// `$XDG_CONFIG_HOME/autostart/sunbird.desktop`, or under `~/.config`.
+/// `$XDG_CONFIG_HOME/autostart/ember.desktop`, or under `~/.config`.
 fn autostart_entry() -> Option<PathBuf> {
    env::var_os("XDG_CONFIG_HOME")
       .filter(|dir| !dir.is_empty())
       .map(PathBuf::from)
       .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
-      .map(|config| config.join("autostart/sunbird.desktop"))
+      .map(|config| config.join("autostart/ember.desktop"))
 }
 
 const fn platform(message: String) -> Error {
@@ -298,7 +298,7 @@ impl DesktopHost for Host {
       .or_else(|| dialog("kdialog", &["--title", title, "--sorry", body]));
       if shown.is_none() {
          let _ = dialog("notify-send", &[
-            "--app-name=Sunbird",
+            "--app-name=Ember",
             "--urgency=critical",
             "--",
             title,
@@ -320,12 +320,12 @@ impl DesktopHost for Host {
       .unwrap_or(false)
    }
 
-   /// `SUNBIRD` names a launcher a distribution package installed.
+   /// `EMBER` names a launcher a distribution package installed.
    fn launcher() -> Option<PathBuf> {
-      env::var_os("SUNBIRD")
+      env::var_os("EMBER")
          .map(PathBuf::from)
          .into_iter()
-         .chain(data_home().map(|home| home.join("sunbird/sunbird")))
+         .chain(data_home().map(|home| home.join("ember/ember")))
          .find(|launcher| launcher.is_file())
    }
 
@@ -340,12 +340,12 @@ impl DesktopHost for Host {
          };
       }
       let launcher = Self::launcher()
-         .ok_or_else(|| platform("the Sunbird launcher is not installed".to_owned()))?;
-      // `sunbird-linux.sh` refuses homes with spaces or quotes, so the path
+         .ok_or_else(|| platform("the Ember launcher is not installed".to_owned()))?;
+      // `ember-linux.sh` refuses homes with spaces or quotes, so the path
       // needs no escaping inside the quotes.
       let text = format!(
-         "[Desktop Entry]\nType=Application\nName=Sunbird\nComment=Discord with \
-          Sunbird\nExec=\"{}\"\nIcon=discord\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+         "[Desktop Entry]\nType=Application\nName=Ember\nComment=Discord with \
+          Ember\nExec=\"{}\"\nIcon=discord\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
          launcher.display()
       );
       if let Some(dir) = entry.parent() {
@@ -408,7 +408,7 @@ impl DesktopHost for Host {
 
    fn notify(title: &str, body: &str) {
       let mut send = Command::new("notify-send");
-      send.args(["--app-name=Sunbird", "--", title, body]);
+      send.args(["--app-name=Ember", "--", title, body]);
       if let Err(err) = spawn_reaped(&mut send) {
          log::debug!("notify: {err}");
       }

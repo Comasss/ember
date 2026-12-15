@@ -87,7 +87,7 @@ use phoenix_sigs::{
 };
 use pound::Parse;
 
-/// Finds the code Sunbird hooks in a Discord binary.
+/// Finds the code Ember hooks in a Discord binary.
 ///
 /// With no command, dumps the gateway registry. Addresses are hex at the
 /// file's preferred base, and one below the base is an RVA.

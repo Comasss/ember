@@ -382,6 +382,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
+name = "ember-sdk"
+version = "0.8.4"
+dependencies = [
+ "ember-sdk-macros",
+ "talc",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "ember-sdk-macros"
+version = "0.8.4"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "serde_json",
+ "syn",
+]
+
+[[package]]
 name = "encoding_rs"
 version = "0.8.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1292,26 +1312,6 @@ version = "0.8.4"
 dependencies = [
  "libc",
  "misstep",
-]
-
-[[package]]
-name = "sunbird-sdk"
-version = "0.8.4"
-dependencies = [
- "sunbird-sdk-macros",
- "talc",
- "wit-bindgen",
-]
-
-[[package]]
-name = "sunbird-sdk-macros"
-version = "0.8.4"
-dependencies = [
- "proc-macro2",
- "quote",
- "serde",
- "serde_json",
- "syn",
 ]
 
 [[package]]

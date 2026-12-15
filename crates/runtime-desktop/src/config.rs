@@ -1,5 +1,5 @@
-//! `launcher.conf` in Sunbird's home: `key=value` lines that the launchers
-//! read too (`crates/inject`, `scripts/sunbird-{linux,macos}.sh`), so it stays
+//! `launcher.conf` in Ember's home: `key=value` lines that the launchers
+//! read too (`crates/inject`, `scripts/ember-{linux,macos}.sh`), so it stays
 //! plain enough for `/bin/sh` and needs no parser crate there.
 
 use std::{
@@ -20,7 +20,7 @@ use phoenix_ui_desktop::Autostart;
 pub struct LauncherConfig {
    /// The first-launch modal was answered or dismissed.
    pub onboarded:       bool,
-   /// The OS starts Sunbird's launcher at login.
+   /// The OS starts Ember's launcher at login.
    pub auto_start:      bool,
    /// Windows opens Discord minimized at login.
    pub start_minimized: bool,
@@ -190,7 +190,7 @@ pub fn save_channel(channel: Channel) -> Result<(), String> {
 pub fn save_or_report() {
    if let Err(err) = save() {
       log::warn!("launcher.conf: {err}");
-      phoenix_ui_desktop::toast(&format!("Could not save Sunbird's startup settings: {err}"));
+      phoenix_ui_desktop::toast(&format!("Could not save Ember's startup settings: {err}"));
    }
 }
 

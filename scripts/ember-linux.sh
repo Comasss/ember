@@ -1,7 +1,7 @@
 #!/bin/sh
-# Installs Sunbird for Desktop Phoenix on Linux: a launcher that preloads the
+# Installs Ember for Desktop Phoenix on Linux: a launcher that preloads the
 # loader into Discord, and a desktop entry for it. Discord's own files stay
-# untouched apart from its desktop entry, so its updates never undo Sunbird.
+# untouched apart from its desktop entry, so its updates never undo Ember.
 #
 #   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh
 #   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- /path/to/Discord.AppImage
@@ -11,37 +11,37 @@
 # The launcher runs a newer copy of this with --launcher-only, which rewrites
 # the launcher and the desktop entries and keeps the loader it has.
 #
-# --channel stable|prerelease (or SUNBIRD_CHANNEL) picks where Sunbird updates
-# from and saves it in launcher.conf, where Sunbird's settings switch it too.
-# The launcher takes SUNBIRD_CHANNEL as well, so a prerelease that won't start
-# goes back with `SUNBIRD_CHANNEL=stable ~/.local/share/sunbird/sunbird`.
+# --channel stable|prerelease (or EMBER_CHANNEL) picks where Ember updates
+# from and saves it in launcher.conf, where Ember's settings switch it too.
+# The launcher takes EMBER_CHANNEL as well, so a prerelease that won't start
+# goes back with `EMBER_CHANNEL=stable ~/.local/share/ember/ember`.
 #
-# SUNBIRD_SITE points it at a local server for testing.
+# EMBER_SITE points it at a local server for testing.
 set -eu
 
-site=${SUNBIRD_SITE:-https://assets.sunbird.tools}
+site=${EMBER_SITE:-https://assets.sunbird.tools}
 data=${XDG_DATA_HOME:-$HOME/.local/share}
-home=$data/sunbird
-terminal_entry=$HOME/.local/bin/sunbird
+home=$data/ember
+terminal_entry=$HOME/.local/bin/ember
 # Discord rewrites this entry on every start while it has X-Discord-AppImage.
 # Hidden: desktops match Discord's window to it by name, so it gives the
-# taskbar Discord's icon while the menu lists Sunbird's own entry.
+# taskbar Discord's icon while the menu lists Ember's own entry.
 entry=$data/applications/com.discord.libdiscord.desktop
-menu_entry=$data/applications/sunbird.desktop
-icon=$data/icons/hicolor/scalable/apps/tools.sunbird.Sunbird.svg
+menu_entry=$data/applications/ember.desktop
+icon=$data/icons/hicolor/scalable/apps/tools.ember.Ember.svg
 
 if [ "${1:-}" = --uninstall ]; then
-   if [ -L "$terminal_entry" ] && [ "$(readlink "$terminal_entry")" = "$home/sunbird" ]; then
+   if [ -L "$terminal_entry" ] && [ "$(readlink "$terminal_entry")" = "$home/ember" ]; then
       rm -f "$terminal_entry"
    fi
-   # The login entry Sunbird's settings add (`crates/ui-desktop/src/linux.rs`).
-   rm -rf "$home" "$entry" "$menu_entry" "$icon" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/sunbird.desktop"
-   echo "Sunbird is uninstalled. Discord itself was not changed."
+   # The login entry Ember's settings add (`crates/ui-desktop/src/linux.rs`).
+   rm -rf "$home" "$entry" "$menu_entry" "$icon" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/ember.desktop"
+   echo "Ember is uninstalled. Discord itself was not changed."
    exit 0
 fi
 
 launcher_only=''
-channel=${SUNBIRD_CHANNEL:-}
+channel=${EMBER_CHANNEL:-}
 while :; do
    case ${1:-} in
       --launcher-only) launcher_only=1 ;;
@@ -57,7 +57,7 @@ done
 case $channel in
    '' | stable | prerelease) ;;
    *)
-      echo "There is no Sunbird channel named '$channel'. Use stable or prerelease." >&2
+      echo "There is no Ember channel named '$channel'. Use stable or prerelease." >&2
       exit 1
       ;;
 esac
@@ -68,7 +68,7 @@ case $site in
    https://*) proto='=https' ;;
    http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) proto='=http' ;;
    *)
-      echo "SUNBIRD_SITE must be https:// or a localhost server, not $site" >&2
+      echo "EMBER_SITE must be https:// or a localhost server, not $site" >&2
       exit 1
       ;;
 esac
@@ -77,12 +77,12 @@ esac
 # need escaping for the rest.
 case $home in
    *[[:space:]:\"\$\`\\\']*)
-      echo "Sunbird can't be installed under $home: set XDG_DATA_HOME to a path without spaces, colons or quotes." >&2
+      echo "Ember can't be installed under $home: set XDG_DATA_HOME to a path without spaces, colons or quotes." >&2
       exit 1
       ;;
 esac
 
-script="curl -fsSL $site/plugins/sunbird-linux.sh | sh -s --"
+script="curl -fsSL $site/plugins/ember-linux.sh | sh -s --"
 discord=${1:-}
 if [ -n "$discord" ] && [ ! -f "$discord" ]; then
    echo "No file at $discord. Pass the path of Discord Phoenix's AppImage:" >&2
@@ -187,7 +187,7 @@ case ${machine:-$(uname -m)} in
    3e00 | x86_64 | amd64) platform=linux-x86_64 ;;
    b700 | aarch64 | arm64) platform=linux-aarch64 ;;
    *)
-      echo "Sunbird has Linux loaders for x86-64 and arm64 only, and $discord is neither." >&2
+      echo "Ember has Linux loaders for x86-64 and arm64 only, and $discord is neither." >&2
       exit 1
       ;;
 esac
@@ -218,7 +218,7 @@ mkdir -p "$home" "$data/applications"
 # and keeps the one it has when offline. Each run downloads to its own file, so
 # two starts at once never load a half-written one. It is written beside and
 # renamed into place, since a running launcher may be what rewrites it.
-cat >"$home/sunbird.new" <<EOF
+cat >"$home/ember.new" <<EOF
 #!/bin/sh
 home=$(q "$home")
 site=$(q "$site")
@@ -267,27 +267,27 @@ older() {
       exit 1
    }'
 }
-# Sunbird's settings write this into the runtime's home; a loader that is
+# Ember's settings write this into the runtime's home; a loader that is
 # already here is kept when they turn updates off. --update always checks.
-conf="\${LIBDISCORD_DATA_DIR:-\${XDG_DATA_HOME:-\$HOME/.local/share}/discord-phoenix}/sunbird/launcher.conf"
-# The update channel is launcher.conf's, or SUNBIRD_CHANNEL's (the installer's
-# --channel), which is saved there for Sunbird's settings and later starts. It
+conf="\${LIBDISCORD_DATA_DIR:-\${XDG_DATA_HOME:-\$HOME/.local/share}/discord-phoenix}/ember/launcher.conf"
+# The update channel is launcher.conf's, or EMBER_CHANNEL's (the installer's
+# --channel), which is saved there for Ember's settings and later starts. It
 # is unset after, so a restart follows a switch made in the settings since.
 channel=\$(sed -n 's/^ *channel *= *//p' "\$conf" 2>/dev/null | tail -n 1 | tr -d ' \\r')
 [ "\$channel" = prerelease ] || channel=stable
-case \${SUNBIRD_CHANNEL:-} in
+case \${EMBER_CHANNEL:-} in
    '') ;;
    stable | prerelease)
-      if [ "\$SUNBIRD_CHANNEL" != "\$channel" ]; then
+      if [ "\$EMBER_CHANNEL" != "\$channel" ]; then
          mkdir -p "\${conf%/*}" &&
-            { grep -v '^ *channel *=' "\$conf" 2>/dev/null; echo "channel=\$SUNBIRD_CHANNEL"; } >"\$conf.\$\$" &&
+            { grep -v '^ *channel *=' "\$conf" 2>/dev/null; echo "channel=\$EMBER_CHANNEL"; } >"\$conf.\$\$" &&
             mv -f "\$conf.\$\$" "\$conf"
       fi
-      channel=\$SUNBIRD_CHANNEL
+      channel=\$EMBER_CHANNEL
       ;;
-   *) echo "Ignoring SUNBIRD_CHANNEL=\$SUNBIRD_CHANNEL, which is neither stable nor prerelease." >&2 ;;
+   *) echo "Ignoring EMBER_CHANNEL=\$EMBER_CHANNEL, which is neither stable nor prerelease." >&2 ;;
 esac
-unset SUNBIRD_CHANNEL
+unset EMBER_CHANNEL
 base=\$site
 [ "\$channel" = prerelease ] && base=\$site/prerelease
 # Prerelease loaders carry -pre. in their version, so a loader from the other
@@ -304,20 +304,20 @@ if [ "\${1:-}" = --update ] || [ ! -f "\$home/libphoenix.so" ] || [ "\$have" != 
 fi
 # A changed installer on the site rewrites this launcher, and the new one
 # carries on with this start. Any failure keeps this one.
-crc=\$(printf '%s\\n' "\$manifest" | sed -n 's/.*"sunbird-linux.sh": *\([0-9]*\).*/\1/p')
-if [ -n "\$crc" ] && [ "\${1:-}" != --update ] && [ -z "\${SUNBIRD_SELF_UPDATED:-}" ] &&
+crc=\$(printf '%s\\n' "\$manifest" | sed -n 's/.*"ember-linux.sh": *\([0-9]*\).*/\1/p')
+if [ -n "\$crc" ] && [ "\${1:-}" != --update ] && [ -z "\${EMBER_SELF_UPDATED:-}" ] &&
    ! grep -qx 'auto_update=false' "\$conf" 2>/dev/null &&
    [ "\$crc" != "\$(cat "\$home/installer.crc" 2>/dev/null)" ]; then
    tmp=\$(mktemp "\$home/installer.XXXXXX")
-   if fetch --max-time 30 -o "\$tmp" "\$base/plugins/sunbird-linux.sh" &&
+   if fetch --max-time 30 -o "\$tmp" "\$base/plugins/ember-linux.sh" &&
       [ "\$(head -c 9 "\$tmp")" = '#!/bin/sh' ] && [ "\$(crc32 "\$tmp")" = "\$crc" ] &&
-      SUNBIRD_SITE=\$site sh "\$tmp" --launcher-only "\$discord" >/dev/null 2>&1; then
+      EMBER_SITE=\$site sh "\$tmp" --launcher-only "\$discord" >/dev/null 2>&1; then
       rm -f "\$tmp"
-      exec env SUNBIRD_SELF_UPDATED=1 "\$home/sunbird" "\$@"
+      exec env EMBER_SELF_UPDATED=1 "\$home/ember" "\$@"
    fi
    rm -f "\$tmp"
 fi
-unset SUNBIRD_SELF_UPDATED
+unset EMBER_SELF_UPDATED
 # Discord's own installer adds a phoenix-<version> folder for each build and
 # deletes old ones, so a saved build there gives way to the newest one.
 case \$discord in
@@ -331,9 +331,9 @@ case \$discord in
       [ -n "\$newest" ] && discord=\$builds/phoenix-\$newest/\$rest
       ;;
 esac
-# The Discord build this start runs: one Sunbird's Updater tab staged, which
+# The Discord build this start runs: one Ember's Updater tab staged, which
 # the swap below moves in, else the one install-discord.sh recorded, else the
-# one Sunbird last saw in this AppImage (its runtime keys that by the file's
+# one Ember last saw in this AppImage (its runtime keys that by the file's
 # size and time).
 root=\${discord%/bin/*}
 build=
@@ -371,26 +371,26 @@ case \$old in
       ;;
 esac
 # A Discord older than the channel's pin keeps the loader it has until
-# Sunbird's Updater tab stages that pin, so the start that swaps it in brings
+# Ember's Updater tab stages that pin, so the start that swaps it in brings
 # the new loader too. Only a loader marked as downloading the pin by itself
 # (runtime-desktop/src/discord_update.rs) is kept, since an older one asks
 # only once, and only a folder install-discord.sh made can be staged.
 # Offline the newest loader comes as before.
 if [ "\$from" = "\$base/plugins/\$loader" ] && [ -n "\$version" ] && [ -n "\$build" ] &&
-   [ "\$have" = "\$channel" ] && grep -qaF 'sunbird-fetches-discord;' "\$home/libphoenix.so" 2>/dev/null &&
+   [ "\$have" = "\$channel" ] && grep -qaF 'ember-fetches-discord;' "\$home/libphoenix.so" 2>/dev/null &&
    [ "\$root" != "\$discord" ] && [ -f "\$root/.install-discord" ] &&
    [ "\$version" != "\$(cat "\$home/version" 2>/dev/null)" ]; then
    pin=\$(fetch --max-time 5 "\$base/discord.json" | pinned "\$platform")
    case \$pin in *[!0-9.]* | .* | *.) pin= ;; esac
    if [ -n "\$pin" ] && older "\$build" "\$pin"; then
-      echo "Keeping Sunbird \$(cat "\$home/version") until Discord \$pin is downloaded." >&2
+      echo "Keeping Ember \$(cat "\$home/version") until Discord \$pin is downloaded." >&2
       version= kept=1
    fi
 fi
 if [ -n "\$version" ] && { [ "\${1:-}" = --update ] || [ ! -f "\$home/libphoenix.so" ] ||
    [ "\$version" != "\$(cat "\$home/version" 2>/dev/null)" ]; }; then
    # A captive portal's page would otherwise replace the loader, and ld.so
-   # skips a preload it can't map, starting Discord without Sunbird.
+   # skips a preload it can't map, starting Discord without Ember.
    tmp=\$(mktemp "\$home/libphoenix.so.XXXXXX")
    if fetch --max-time 60 -o "\$tmp" "\$from" &&
       [ -n "\$want" ] && [ "\$(crc32 "\$tmp")" = "\$want" ]; then
@@ -402,7 +402,7 @@ if [ -n "\$version" ] && { [ "\${1:-}" = --update ] || [ ! -f "\$home/libphoenix
          :
       else
          rm -f "\$tmp" "\$tmp.version"
-         echo "Couldn't install the verified Sunbird loader in \$home." >&2
+         echo "Couldn't install the verified Ember loader in \$home." >&2
          [ "\${1:-}" != --update ] || exit 1
       fi
    else
@@ -416,14 +416,14 @@ if [ "\${1:-}" = --update ]; then
 fi
 # Without the loader there is nothing to start Discord with.
 if [ ! -f "\$home/libphoenix.so" ]; then
-   msg="Sunbird hasn't been downloaded yet. Check your connection and open Sunbird again."
-   command -v notify-send >/dev/null 2>&1 && notify-send -a Sunbird Sunbird "\$msg"
+   msg="Ember hasn't been downloaded yet. Check your connection and open Ember again."
+   command -v notify-send >/dev/null 2>&1 && notify-send -a Ember Ember "\$msg"
    echo "\$msg" >&2
    exit 1
 fi
 # A second Discord hands off to the running one and exits, so one running
-# without Sunbird is restarted with it.
-pids= sunbird=
+# without Ember is restarted with it.
+pids= ember=
 # Forking readlink, tr, and grep per process took seconds on a busy desktop.
 # awk reads each exe target literally from the first " -> ".
 exes=\$(QUOTING_STYLE=literal ls -l /proc/[0-9]*/exe 2>/dev/null | D=" -> \$discord" awk '
@@ -432,9 +432,9 @@ exes=\$(QUOTING_STYLE=literal ls -l /proc/[0-9]*/exe 2>/dev/null | D=" -> \$disc
 envs=\$(grep -lxzF "APPIMAGE=\$discord" /proc/[0-9]*/environ 2>/dev/null | sed 's|/environ\$||')
 for p in \$(printf '%s\\n' \$exes \$envs | sort -u); do
    pids="\$pids \${p#/proc/}"
-   grep -q libphoenix "\$p/maps" 2>/dev/null && sunbird=1
+   grep -q libphoenix "\$p/maps" 2>/dev/null && ember=1
 done
-if [ -n "\$pids" ] && [ -z "\$sunbird" ]; then
+if [ -n "\$pids" ] && [ -z "\$ember" ]; then
    kill \$pids 2>/dev/null
    for _ in 1 2 3 4 5 6 7 8 9 10; do
       alive=
@@ -443,11 +443,11 @@ if [ -n "\$pids" ] && [ -z "\$sunbird" ]; then
       sleep 0.5
    done
 fi
-# A build Sunbird's Updater tab staged beside the folder install-discord.sh
-# made replaces that folder while no Discord with Sunbird runs from it. Both
+# A build Ember's Updater tab staged beside the folder install-discord.sh
+# made replaces that folder while no Discord with Ember runs from it. Both
 # carry the script's marker, so nothing else is ever moved or removed.
 root=\${discord%/bin/*}
-if [ -z "\$sunbird" ] && [ "\$root" != "\$discord" ] && [ -f "\$root/.install-discord" ]; then
+if [ -z "\$ember" ] && [ "\$root" != "\$discord" ] && [ -f "\$root/.install-discord" ]; then
    for staged in "\$root.update"/*/; do
       staged=\${staged%/}
       case \$staged in *.partial) continue ;; esac
@@ -484,8 +484,8 @@ case \$build in
             failed=1
          fi
          if [ -n "\$failed" ]; then
-            msg="Sunbird couldn't carry your login over to Discord \$build, so it may ask you to sign in again."
-            command -v notify-send >/dev/null 2>&1 && notify-send -a Sunbird Sunbird "\$msg"
+            msg="Ember couldn't carry your login over to Discord \$build, so it may ask you to sign in again."
+            command -v notify-send >/dev/null 2>&1 && notify-send -a Ember Ember "\$msg"
             echo "\$msg" >&2
          fi
          : >"\$home/login-copied"
@@ -495,22 +495,22 @@ esac
 export LD_PRELOAD="\$home/libphoenix.so\${LD_PRELOAD:+:\$LD_PRELOAD}"
 EOF
 if [ -n "$runner" ]; then
-   echo "exec $(q "$runner") \"\$discord\" \"\$@\"" >>"$home/sunbird.new"
+   echo "exec $(q "$runner") \"\$discord\" \"\$@\"" >>"$home/ember.new"
 else
-   echo 'exec "$discord" "$@"' >>"$home/sunbird.new"
+   echo 'exec "$discord" "$@"' >>"$home/ember.new"
 fi
-chmod +x "$home/sunbird.new"
-mv -f "$home/sunbird.new" "$home/sunbird"
+chmod +x "$home/ember.new"
+mv -f "$home/ember.new" "$home/ember"
 
 # Expose the installed launcher on desktop-less systems without replacing a
 # command that a package or the user already put there.
 if [ ! -e "$terminal_entry" ] && [ ! -L "$terminal_entry" ]; then
-   mkdir -p "${terminal_entry%/*}" && ln -sT "$home/sunbird" "$terminal_entry" || true
+   mkdir -p "${terminal_entry%/*}" && ln -sT "$home/ember" "$terminal_entry" || true
 fi
-if [ -L "$terminal_entry" ] && [ "$(readlink "$terminal_entry")" = "$home/sunbird" ]; then
+if [ -L "$terminal_entry" ] && [ "$(readlink "$terminal_entry")" = "$home/ember" ]; then
    echo "Terminal launcher: $terminal_entry"
 else
-   echo "Terminal launcher: $home/sunbird"
+   echo "Terminal launcher: $home/ember"
 fi
 # The logo in .github/assets on a filled square, so it shows on light and
 # dark panels. Only the menu needs it, so an unwritable icon folder never
@@ -525,15 +525,15 @@ EOF
 then
    :
 else
-   echo "Couldn't write Sunbird's icon to $icon, so the menu shows a generic one." >&2
+   echo "Couldn't write Ember's icon to $icon, so the menu shows a generic one." >&2
 fi
 cat >"$menu_entry" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Sunbird
-Comment=Discord with Sunbird
-Exec="$home/sunbird" %U
-Icon=tools.sunbird.Sunbird
+Name=Ember
+Comment=Discord with Ember
+Exec="$home/ember" %U
+Icon=tools.ember.Ember
 Terminal=false
 Categories=Network;InstantMessaging;
 MimeType=x-scheme-handler/discord;
@@ -560,14 +560,14 @@ cat >"$entry" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Discord
-Comment=Discord with Sunbird
-Exec="$home/sunbird" %U
+Comment=Discord with Ember
+Exec="$home/ember" %U
 Icon=$discord_icon
 StartupWMClass=com.discord.libdiscord
 NoDisplay=true
 Terminal=false
 Categories=Network;InstantMessaging;
-# Kept so a discord:// default saved for this entry still opens Sunbird.
+# Kept so a discord:// default saved for this entry still opens Ember.
 MimeType=x-scheme-handler/discord;
 EOF
 command -v update-desktop-database >/dev/null && update-desktop-database "$data/applications" || true
@@ -582,17 +582,17 @@ else
 fi
 
 if [ -n "$launcher_only" ]; then
-   echo "Sunbird's launcher is refreshed."
+   echo "Ember's launcher is refreshed."
    exit 0
 fi
 
 # First download now, so a missing network shows up here rather than as a
-# Discord without Sunbird.
-echo "Downloading Sunbird${channel:+ ($channel)}..."
-if SUNBIRD_CHANNEL=$channel "$home/sunbird" --update; then
-   echo "Sunbird is installed. Open \"Sunbird\" from your app menu to start Discord with it."
+# Discord without Ember.
+echo "Downloading Ember${channel:+ ($channel)}..."
+if EMBER_CHANNEL=$channel "$home/ember" --update; then
+   echo "Ember is installed. Open \"Ember\" from your app menu to start Discord with it."
 else
-   echo "Couldn't complete the Sunbird loader update. Run the installer again to retry." >&2
+   echo "Couldn't complete the Ember loader update. Run the installer again to retry." >&2
    exit 1
 fi
 echo "It runs Discord from $discord: if you move or replace that file, run this again."

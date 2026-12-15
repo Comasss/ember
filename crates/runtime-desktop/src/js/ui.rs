@@ -1528,7 +1528,7 @@ fn page_sections<'js>(
                   new_controls.push((at, ControlKind::Toggle, func));
                }
                sections.push(ModalSection::Switch {
-                  id:          format!("sunbird-page-{owner}-{at}"),
+                  id:          format!("ember-page-{owner}-{at}"),
                   label:       sec_title.unwrap_or_default(),
                   description: sec.get::<_, Option<String>>("description")?,
                   checked:     sec.get::<_, Option<bool>>("value")?.unwrap_or(false),
@@ -1618,7 +1618,7 @@ fn page_sections<'js>(
                   first.1 = true;
                }
                sections.push(ModalSection::Select {
-                  id: format!("sunbird-page-{owner}-{at}"),
+                  id: format!("ember-page-{owner}-{at}"),
                   label: sec_title.unwrap_or_default(),
                   description: sec.get::<_, Option<String>>("description")?,
                   chosen: shown.unwrap_or_default(),
@@ -1784,7 +1784,7 @@ fn open_floating_panel<'js>(
    }
    let title = options
       .get::<_, Option<String>>("title")?
-      .unwrap_or_else(|| "Sunbird".to_owned());
+      .unwrap_or_else(|| "Ember".to_owned());
    // A corner that is not a finite number opens where an absent one does,
    // since no clamp into the window places it.
    let at = (
@@ -2100,7 +2100,7 @@ fn open_page<'js>(
    let page_id = NEXT_PAGE.fetch_add(1, Ordering::Relaxed);
    let title = options
       .get::<_, Option<String>>("title")?
-      .unwrap_or_else(|| "Sunbird".to_owned());
+      .unwrap_or_else(|| "Ember".to_owned());
    let mut new_buttons = Vec::new();
    let mut new_controls = Vec::new();
    let mut frames = Vec::new();
@@ -3757,7 +3757,7 @@ fn choose_dialog<'js>(
       ));
    }
    let body = message.map(|text| ModalSection::Text { title: None, text });
-   let title = title.unwrap_or_else(|| "Sunbird".to_owned());
+   let title = title.unwrap_or_else(|| "Ember".to_owned());
    in_background(ctx, plugin, move || answer(title, body, items))
 }
 
@@ -3782,7 +3782,7 @@ fn sheet_dialog<'js>(
       monospace,
       highlight,
    };
-   let title = title.unwrap_or_else(|| "Sunbird".to_owned());
+   let title = title.unwrap_or_else(|| "Ember".to_owned());
    in_background(ctx, plugin, move || answer(title, Some(body), items))
 }
 

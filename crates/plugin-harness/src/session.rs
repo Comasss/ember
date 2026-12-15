@@ -77,8 +77,8 @@ pub struct Paths {
 }
 
 impl Paths {
-   /// The paths `SUNBIRD_STAND_IN`, `SUNBIRD_EVENTS` and `SUNBIRD_PLUGINS`
-   /// name, where `SUNBIRD_EVENTS` is a folder of `<host>.events`, one per
+   /// The paths `EMBER_STAND_IN`, `EMBER_EVENTS` and `EMBER_PLUGINS`
+   /// name, where `EMBER_EVENTS` is a folder of `<host>.events`, one per
    /// client to run as.
    pub fn from_env(host: Host) -> Result<Self, Error> {
       let read = |name, what| {
@@ -87,22 +87,22 @@ impl Paths {
             .ok_or(Error::Unset { name, what })
       };
       Ok(Self {
-         stand_in: read("SUNBIRD_STAND_IN", "a release build of libstand_in.so")?,
+         stand_in: read("EMBER_STAND_IN", "a release build of libstand_in.so")?,
          events:   Self::events()?.join(format!("{host}.events")),
-         plugins:  read("SUNBIRD_PLUGINS", "the folder of built .wasm plugins")?,
+         plugins:  read("EMBER_PLUGINS", "the folder of built .wasm plugins")?,
       })
    }
 
    fn events() -> Result<PathBuf, Error> {
-      env::var_os("SUNBIRD_EVENTS")
+      env::var_os("EMBER_EVENTS")
          .map(PathBuf::from)
          .ok_or(Error::Unset {
-            name: "SUNBIRD_EVENTS",
+            name: "EMBER_EVENTS",
             what: "a folder of <host>.events, each the output of `sigscan <Discord binary> events`",
          })
    }
 
-   /// The clients `SUNBIRD_EVENTS` holds a Discord build's events for.
+   /// The clients `EMBER_EVENTS` holds a Discord build's events for.
    pub fn hosts() -> Result<Vec<Host>, Error> {
       let events = Self::events()?;
       Ok(Host::ALL
@@ -135,8 +135,8 @@ impl Session {
       let names = String::from_utf8_lossy(&read(&paths.events)?).into_owned();
       let (receive, taken, registry) = gateway(&paths.stand_in, &names)?;
       let bytes = read(&paths.plugins.join(format!("{name}.wasm")))?;
-      let files = env::temp_dir().join(format!("sunbird-harness-{}", std::process::id()));
-      let home = files.join("sunbird");
+      let files = env::temp_dir().join(format!("ember-harness-{}", std::process::id()));
+      let home = files.join("ember");
       // The runtime looks for the account's cache before it asks the platform.
       let store = files.join("store").join(ACCOUNT.to_string());
       let made = |source| {
@@ -157,7 +157,7 @@ impl Session {
          name: name.to_owned(),
          code: Code::Wasm(bytes),
       }];
-      phoenix_runtime::start_hooked(&RECORDER, image, registry, home, bundled)
+      phoenix_runtime::start_hooked(&RECORDER, image, registry, home, files.clone(), bundled)
          .map_err(start)?;
       let session = Self {
          name: name.to_owned(),

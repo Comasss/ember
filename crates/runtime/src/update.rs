@@ -1,4 +1,4 @@
-//! Tells the user when the site ships a newer Phoenix Unlock: a newer loader,
+//! Tells the user when the site ships a newer Ember: a newer loader,
 //! or plugin bundles that differ from the installed ones. The site publishes
 //! both in `version.json` (`web/tools/bundle-plugins.ts`).
 //!
@@ -57,7 +57,7 @@ pub const DISCORD_BUILDS: &str = "https://update.sunbird.tools/discord.json";
 #[used]
 static MARKER: &str = concat!("phoenix-version:", env!("PHOENIX_VERSION"), ";");
 
-/// Where an install takes Sunbird from. The site serves each channel's
+/// Where an install takes Ember from. The site serves each channel's
 /// `version.json`, loaders and plugins under its own path, and the launchers
 /// read the same `channel=` line of `launcher.conf` this does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -73,7 +73,7 @@ pub enum Channel {
 impl Channel {
    pub const ALL: [Self; 2] = [Self::Stable, Self::Prerelease];
 
-   /// The name `launcher.conf` and `SUNBIRD_CHANNEL` use.
+   /// The name `launcher.conf` and `EMBER_CHANNEL` use.
    #[must_use]
    pub const fn name(self) -> &'static str {
       match self {
@@ -284,7 +284,7 @@ pub enum LoaderUpdates {
    /// Nothing: a development build, loaded from this path when the platform
    /// can tell, which every restart loads again. Offering it the site's loader
    /// would repeat after each restart, so it is never offered, and site
-   /// plugins update unless they declare a newer `min-sunbird`.
+   /// plugins update unless they declare a newer `min-ember`.
    Development(Option<PathBuf>),
 }
 
@@ -416,10 +416,10 @@ impl Site {
             .map_err(|e| e.to_string());
       }
       if self.registry.names.contains(name) {
-         return Err(format!("{name} is incompatible with this Sunbird build"));
+         return Err(format!("{name} is incompatible with this Ember build"));
       }
       if outdated(&self.loader) {
-         return Err(format!("update Sunbird to {} first", self.loader));
+         return Err(format!("update Ember to {} first", self.loader));
       }
       if let Some(&crc) = self.wasm_plugins.get(name) {
          download_component(name, Some(crc)).map(crate::Code::Wasm)
@@ -691,13 +691,13 @@ pub fn install_item(item: &Listed) -> Result<crate::installer::Installed, crate:
    }
 }
 
-/// Whether a plugin that needs loader `min_sunbird` is held back on this one.
+/// Whether a plugin that needs loader `min_ember` is held back on this one.
 /// Versions are `<UTC date>-<hash>`, which sort by date first as strings.
 #[must_use]
-pub fn outdated(min_sunbird: &str) -> bool {
+pub fn outdated(min_ember: &str) -> bool {
    // An unversioned build (`0`, as Nix checks build) comes from this tree's
    // own source, which has whatever a plugin beside it needs.
-   VERSION != "0" && min_sunbird > VERSION
+   VERSION != "0" && min_ember > VERSION
 }
 
 /// Asks the site what this install lacks, and remembers it for [`found`].
@@ -826,21 +826,21 @@ pub(crate) fn newer_version(listed: &str, running: &str) -> Option<bool> {
    Some(listed.cmp_precedence(&running).is_gt())
 }
 
-/// Whether the site's copy of plugin `name` declares a `min-sunbird` newer
+/// Whether the site's copy of plugin `name` declares a `min-ember` newer
 /// than this loader. One that can't be read counts as needing it.
 fn needs_newer_loader(name: &str, wasm: bool, crc: u32) -> bool {
    let declared = if wasm {
-      download_component(name, Some(crc)).map(|bytes| crate::wasm::min_sunbird(&bytes))
+      download_component(name, Some(crc)).map(|bytes| crate::wasm::min_ember(&bytes))
    } else {
       download_plugin(name, Some(crc))
-         .map(|source| crate::Header::from(source.as_str()).min_sunbird)
+         .map(|source| crate::Header::from(source.as_str()).min_ember)
    };
    match declared {
       Ok(min) => {
          let newer = min.as_deref().is_some_and(outdated);
          if newer {
             log::info!(
-               "{name}'s update needs Sunbird {min:?}, held back on this development build"
+               "{name}'s update needs Ember {min:?}, held back on this development build"
             );
          }
          newer
@@ -992,8 +992,8 @@ pub fn check_now() {
             let (line, toast) = loader_updates().development_note().map_or_else(
                || {
                   (
-                     format!("Sunbird {VERSION} is up to date."),
-                     "Sunbird is up to date",
+                     format!("Ember {VERSION} is up to date."),
+                     "Ember is up to date",
                   )
                },
                |note| {
@@ -1035,7 +1035,7 @@ pub fn apply() {
       let Some(update) = update else {
          log::info!("update apply: up to date ({VERSION})");
          drop(slot);
-         crate::toast("Sunbird is up to date");
+         crate::toast("Ember is up to date");
          return;
       };
       // The site's plugins are built against its loader and can call API this
@@ -1048,7 +1048,7 @@ pub fn apply() {
             return;
          }
          let msg = format!(
-            "Sunbird {version} is available, {}.",
+            "Ember {version} is available, {}.",
             platform.loader_update_hint()
          );
          slot.finish(Some(msg.clone()));
@@ -1192,10 +1192,10 @@ fn install_update(
    allow: impl FnOnce(&[Permission]) -> bool,
 ) -> Result<Outcome, String> {
    if let Fetched::Js(source) = &fetched
-      && let Some(min) = crate::Header::from(source.as_str()).min_sunbird
+      && let Some(min) = crate::Header::from(source.as_str()).min_ember
       && outdated(&min)
    {
-      return Err(format!("needs Sunbird {min}, update Sunbird first"));
+      return Err(format!("needs Ember {min}, update Ember first"));
    }
    let adds = vet(name, &fetched)?;
    if !adds.is_empty() && !allow(&adds) {
@@ -1526,7 +1526,7 @@ mod tests {
          .unwrap()
          .as_nanos();
       let home = std::env::temp_dir()
-         .join(format!("sunbird-stage-{}-{stamp}-{n}", std::process::id()));
+         .join(format!("ember-stage-{}-{stamp}-{n}", std::process::id()));
       fs::create_dir_all(home.join(STAGED)).unwrap();
       home
    }
@@ -1592,10 +1592,10 @@ mod tests {
    #[test]
    fn reads_launcher_crcs() {
       let site = serde_json::from_str::<Site>(
-         r#"{"loader": "1", "launcher_crcs": {"sunbird-linux.sh": 42}, "plugins": {}}"#,
+         r#"{"loader": "1", "launcher_crcs": {"ember-linux.sh": 42}, "plugins": {}}"#,
       )
       .unwrap();
-      assert_eq!(site.launcher_crcs.get("sunbird-linux.sh"), Some(&42));
+      assert_eq!(site.launcher_crcs.get("ember-linux.sh"), Some(&42));
       let old = serde_json::from_str::<Site>(r#"{"loader": "1", "plugins": {}}"#).unwrap();
       assert!(old.launcher_crcs.is_empty() && old.loader_crcs.is_empty());
    }

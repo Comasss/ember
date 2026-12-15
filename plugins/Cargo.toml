@@ -77,7 +77,7 @@ edition = "2024"
 publish = false
 
 [workspace.dependencies]
-sunbird-sdk = { path = "../crates/sdk" }
+ember-sdk = { path = "../crates/sdk" }
 
 [profile.release]
 codegen-units = 1

@@ -3,7 +3,7 @@
 //!
 //! Discord's own shortcuts are pointed at the launcher too. Pinning Discord's
 //! window copies its Start Menu shortcut, so once Discord crashed or quit,
-//! that pin and the Start Menu entry would start it without Sunbird.
+//! that pin and the Start Menu entry would start it without Ember.
 
 use std::{
    ffi::{
@@ -222,8 +222,8 @@ pub fn sync(app: &Path, launcher: &Path, remove: bool) -> misstep::Result<()> {
    let programs = known_folder(&FOLDER_PROGRAMS)?;
    let desktop = known_folder(&FOLDER_DESKTOP)?;
    let links = [
-      (programs.join("Sunbird.lnk"), "", "Discord with Sunbird"),
-      (desktop.join("Sunbird.lnk"), "", "Discord with Sunbird"),
+      (programs.join("Ember.lnk"), "", "Discord with Ember"),
+      (desktop.join("Ember.lnk"), "", "Discord with Ember"),
    ];
    let icon = crate::discord::client(app).unwrap_or_else(|| app.join("Discord.exe"));
    if remove {
@@ -292,7 +292,7 @@ fn links() -> misstep::Result<Vec<PathBuf>> {
       .collect())
 }
 
-/// Shortcuts that may start Discord. Sunbird's own are left out.
+/// Shortcuts that may start Discord. Ember's own are left out.
 fn discord_links() -> misstep::Result<Vec<PathBuf>> {
    Ok(links()?
       .into_iter()
@@ -300,7 +300,7 @@ fn discord_links() -> misstep::Result<Vec<PathBuf>> {
          !path
             .file_name()
             .and_then(OsStr::to_str)
-            .is_some_and(|name| name.starts_with("Sunbird"))
+            .is_some_and(|name| name.starts_with("Ember"))
       })
       .collect())
 }

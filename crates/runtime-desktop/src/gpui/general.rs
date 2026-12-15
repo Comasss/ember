@@ -1,4 +1,4 @@
-//! The General and Updater tabs: Sunbird's own switches and its update state.
+//! The General and Updater tabs: Ember's own switches and its update state.
 
 use std::sync::{
    Arc,
@@ -49,14 +49,14 @@ fn heading(b: &Builder, mut root: RawDiv, title: &str) -> RawDiv {
    root
 }
 
-/// Discord's staff switches, Sunbird's developer mode, and the runtime
+/// Discord's staff switches, Ember's developer mode, and the runtime
 /// controls.
 fn developer_card(b: &Builder) -> RawDiv {
    let mut dev_card = b.card(12.0, 16.0, 8.0, 0.20);
    dev_card = b.push_div(
       dev_card,
       b.switch_row(
-         "sunbird-staff-unlock",
+         "ember-staff-unlock",
          "Staff Unlock",
          Some("Unlock Discord staff-only settings, experiments, and internal developer menus."),
          phoenix_runtime::staff_enabled(),
@@ -67,7 +67,7 @@ fn developer_card(b: &Builder) -> RawDiv {
    dev_card = b.push_div(
       dev_card,
       b.switch_row(
-         "sunbird-developer-mode",
+         "ember-developer-mode",
          "Developer Mode",
          Some(
             "Unlock unsupported options such as installing any Windows Discord build from \
@@ -81,7 +81,7 @@ fn developer_card(b: &Builder) -> RawDiv {
    dev_card = b.push_div(
       dev_card,
       b.action_row(
-         "sunbird-open-devtools",
+         "ember-open-devtools",
          "Runtime Console & DevTools",
          &format!(
             "Evaluate JavaScript in QuickJS and view live runtime logs ({}).",
@@ -98,7 +98,7 @@ fn developer_card(b: &Builder) -> RawDiv {
       (
          "Plugins are off for this start. Restart to load them again.",
          "Restart Normally",
-         Action::RestartSunbird,
+         Action::RestartEmber,
       )
    } else {
       (
@@ -111,7 +111,7 @@ fn developer_card(b: &Builder) -> RawDiv {
    dev_card = b.push_div(
       dev_card,
       b.action_row(
-         "sunbird-safe-mode",
+         "ember-safe-mode",
          "Safe Mode",
          desc,
          button,
@@ -123,16 +123,16 @@ fn developer_card(b: &Builder) -> RawDiv {
    dev_card
 }
 
-/// How the launcher starts Sunbird (`launcher.conf`), and what failed to hook.
+/// How the launcher starts Ember (`launcher.conf`), and what failed to hook.
 fn startup_card(b: &Builder) -> RawDiv {
    let config = crate::config::load();
    let mut start_card = b.card(12.0, 16.0, 8.0, 0.20);
    start_card = b.push_div(
       start_card,
       b.switch_row(
-         "sunbird-auto-start",
-         "Start Sunbird on login",
-         Some("Open Discord with Sunbird when you sign in to your computer."),
+         "ember-auto-start",
+         "Start Ember on login",
+         Some("Open Discord with Ember when you sign in to your computer."),
          config.auto_start,
          Action::SetStartupSetting(|config, on| config.auto_start = on),
       ),
@@ -143,9 +143,9 @@ fn startup_card(b: &Builder) -> RawDiv {
       start_card = b.push_div(
          start_card,
          b.switch_row(
-            "sunbird-start-minimized",
+            "ember-start-minimized",
             "Start minimized on login",
-            Some("Open Discord minimized when Sunbird starts at Windows sign-in."),
+            Some("Open Discord minimized when Ember starts at Windows sign-in."),
             config.start_minimized,
             Action::SetStartupSetting(|config, on| config.start_minimized = on),
          ),
@@ -155,9 +155,9 @@ fn startup_card(b: &Builder) -> RawDiv {
    start_card = b.push_div(
       start_card,
       b.switch_row(
-         "sunbird-auto-update",
-         "Auto-update Sunbird on launch",
-         Some("Download the newest Sunbird loader each time the launcher starts Discord."),
+         "ember-auto-update",
+         "Auto-update Ember on launch",
+         Some("Download the newest Ember loader each time the launcher starts Discord."),
          config.auto_update,
          Action::SetStartupSetting(|config, on| config.auto_update = on),
       ),
@@ -176,7 +176,7 @@ fn startup_card(b: &Builder) -> RawDiv {
             "Patch Health",
             &format!(
                "Some features did not hook on this Discord build and are off: {names}. The rest \
-                of Sunbird works."
+                of Ember works."
             ),
          ),
       );
@@ -184,7 +184,7 @@ fn startup_card(b: &Builder) -> RawDiv {
    start_card
 }
 
-/// Sunbird's own update check, Discord's own update on Windows and Linux, then the
+/// Ember's own update check, Discord's own update on Windows and Linux, then the
 /// server invite.
 pub(super) fn updater_card(b: &Builder) -> RawDiv {
    let (desc, button, variant, action) = update_state();
@@ -192,8 +192,8 @@ pub(super) fn updater_card(b: &Builder) -> RawDiv {
    card = b.push_div(
       card,
       b.action_row(
-         "sunbird-updates",
-         "Sunbird Updates",
+         "ember-updates",
+         "Ember Updates",
          &desc,
          button,
          variant,
@@ -234,8 +234,8 @@ fn channel_row(b: &Builder) -> RawDiv {
    let desc = match (&phase, chosen, active) {
       (Phase::Checking, ..) => "Checking which Discord build Prerelease needs...".to_owned(),
       (_, Channel::Stable, Channel::Stable) => {
-         "Get Sunbird builds from the prerelease branch before they reach a release. They can \
-          break: if one won't start, run Sunbird's installer or launcher with --channel stable."
+         "Get Ember builds from the prerelease branch before they reach a release. They can \
+          break: if one won't start, run Ember's installer or launcher with --channel stable."
             .to_owned()
       },
       (_, Channel::Prerelease, Channel::Prerelease) => {
@@ -253,7 +253,7 @@ fn channel_row(b: &Builder) -> RawDiv {
       },
    };
    let switch = b.switch_row(
-      "sunbird-prerelease",
+      "ember-prerelease",
       "Prerelease Channel",
       Some(&desc),
       chosen == Channel::Prerelease,
@@ -274,17 +274,17 @@ fn channel_row(b: &Builder) -> RawDiv {
    ) {
       Action::DiscordUpdate(DiscordStep::Restart)
    } else {
-      Action::RestartSunbird
+      Action::RestartEmber
    };
    #[cfg(not(any(windows, target_os = "linux")))]
-   let restart = Action::RestartSunbird;
+   let restart = Action::RestartEmber;
    b.push_div(
       stack,
       b.action_row(
-         "sunbird-channel-restart",
+         "ember-channel-restart",
          "Restart Needed",
          &format!(
-            "The launcher fetches Sunbird from {} when it starts Discord again.",
+            "The launcher fetches Ember from {} when it starts Discord again.",
             chosen.label()
          ),
          "Restart Discord",
@@ -306,7 +306,7 @@ fn channel_prompt(b: &Builder, mut stack: RawDiv, phase: &crate::channel_switch:
          let mut buttons = b.h_row(8.0, false);
          buttons = b.push_button(
             buttons,
-            "sunbird-channel-download",
+            "ember-channel-download",
             "Download",
             BtnVariant::Primary,
             BtnSize::Medium,
@@ -314,7 +314,7 @@ fn channel_prompt(b: &Builder, mut stack: RawDiv, phase: &crate::channel_switch:
          );
          buttons = b.push_button(
             buttons,
-            "sunbird-channel-cancel",
+            "ember-channel-cancel",
             "Cancel",
             BtnVariant::Secondary,
             BtnSize::Medium,
@@ -329,7 +329,7 @@ fn channel_prompt(b: &Builder, mut stack: RawDiv, phase: &crate::channel_switch:
          stack = b.push_div(
             stack,
             b.action_row(
-               "sunbird-channel-staging",
+               "ember-channel-staging",
                &format!("Downloading Discord {} for Prerelease", pin.version),
                &line,
                "Cancel",
@@ -351,7 +351,7 @@ fn channel_prompt(b: &Builder, mut stack: RawDiv, phase: &crate::channel_switch:
    stack
 }
 
-/// Asks for explicit confirmation before enabling Sunbird Developer Mode.
+/// Asks for explicit confirmation before enabling Ember Developer Mode.
 pub(super) fn confirm_developer_mode() {
    use crate::modal::{
       ModalButton,
@@ -362,13 +362,13 @@ pub(super) fn confirm_developer_mode() {
    let page_id = Arc::new(OnceLock::<u64>::new());
    let close_id = Arc::clone(&page_id);
    let id = crate::modal::open_page(PageModalSpec {
-      title:    "Enable Sunbird Developer Mode?".to_owned(),
+      title:    "Enable Ember Developer Mode?".to_owned(),
       sections: vec![
          ModalSection::Text {
             title: Some("No support while enabled".to_owned()),
             text:  "Developer Mode unlocks unsupported tools such as installing unverified or \
                     older Discord builds from manifests. Builds installed this way can break \
-                    Sunbird patches or crash Discord.\n\nYou will not receive support while \
+                    Ember patches or crash Discord.\n\nYou will not receive support while \
                     Developer Mode is enabled."
                .to_owned(),
          },
@@ -384,7 +384,7 @@ pub(super) fn confirm_developer_mode() {
                }
                crate::config::update(|config| config.developer_mode = true);
                std::thread::spawn(crate::config::save_or_report);
-               log::warn!("sunbird developer mode enabled");
+               log::warn!("ember developer mode enabled");
                crate::settings::refresh();
             }),
          }]),
@@ -442,9 +442,9 @@ fn discord_manifest_row(b: &Builder) -> RawDiv {
          b.push_div(
             stack,
             b.action_row(
-               "sunbird-discord-manifest-loading",
+               "ember-discord-manifest-loading",
                "Discord Manifest Builds",
-               "Fetching live Discord manifests (canary, development, ptb, stable) and Sunbird's \
+               "Fetching live Discord manifests (canary, development, ptb, stable) and Ember's \
                 pinned build...",
                "Loading...",
                BtnVariant::Secondary,
@@ -473,7 +473,7 @@ fn discord_manifest_actions(b: &Builder, has_entries: bool, busy: bool) -> RawDi
       let install_label = if busy { "Working..." } else { "Install" };
       actions = b.push_button(
          actions,
-         "sunbird-discord-manifest-install",
+         "ember-discord-manifest-install",
          install_label,
          BtnVariant::Primary,
          BtnSize::Medium,
@@ -482,7 +482,7 @@ fn discord_manifest_actions(b: &Builder, has_entries: bool, busy: bool) -> RawDi
    }
    actions = b.push_button(
       actions,
-      "sunbird-discord-manifest-custom",
+      "ember-discord-manifest-custom",
       "Custom...",
       BtnVariant::Secondary,
       BtnSize::Medium,
@@ -490,7 +490,7 @@ fn discord_manifest_actions(b: &Builder, has_entries: bool, busy: bool) -> RawDi
    );
    b.push_button(
       actions,
-      "sunbird-discord-manifest-refresh",
+      "ember-discord-manifest-refresh",
       "Refresh",
       BtnVariant::Secondary,
       BtnSize::Medium,
@@ -517,7 +517,7 @@ fn discord_manifest_picker(
    let mut controls = b.h_row(12.0, true);
    if b.sym.div_push_any.is_some()
       && let Some(mut select) = native_select(
-         "sunbird-discord-manifest-select",
+         "ember-discord-manifest-select",
          &names,
          Some(chosen),
          &raw const SELECT_FN_VTBL,
@@ -608,7 +608,7 @@ fn discord_row(b: &Builder) -> RawDiv {
       State::Failed(_) => ("Try Again", BtnVariant::Secondary, DiscordStep::Check),
    };
    let row = b.action_row(
-      "sunbird-discord-update",
+      "ember-discord-update",
       "Discord",
       &line,
       label,
@@ -624,7 +624,7 @@ fn discord_row(b: &Builder) -> RawDiv {
    b.push_div(stack, b.progress_bar(fraction))
 }
 
-/// The installed Discord and the builds Sunbird is tested with. Discord's
+/// The installed Discord and the builds Ember is tested with. Discord's
 /// own updater keeps it current on macOS, so there is nothing to download.
 #[cfg(target_os = "macos")]
 fn discord_info_row(b: &Builder) -> Option<RawDiv> {
@@ -646,8 +646,8 @@ fn discord_info_row(b: &Builder) -> Option<RawDiv> {
 
 fn server_row(b: &Builder) -> RawDiv {
    b.action_row(
-      "sunbird-join-server",
-      "Sunbird Discord Server",
+      "ember-join-server",
+      "Ember Discord Server",
       "Get help, report bugs, and follow new releases.",
       "Join Server",
       BtnVariant::Secondary,
@@ -671,10 +671,10 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
          && crate::update_is_staged(&found)
       {
          return (
-            format!("Sunbird {version} is ready. Restart to apply it."),
-            "Restart Sunbird",
+            format!("Ember {version} is ready. Restart to apply it."),
+            "Restart Ember",
             BtnVariant::Primary,
-            Action::RestartSunbird,
+            Action::RestartEmber,
          );
       }
       if let Some(version) = &found.loader
@@ -684,7 +684,7 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
          return (
             status.unwrap_or_else(|| {
                format!(
-                  "Sunbird {version} was installed, but the restart did not load it: {}.",
+                  "Ember {version} was installed, but the restart did not load it: {}.",
                   why.describe()
                )
             }),
@@ -710,7 +710,7 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
                } else {
                   " (restart to update)"
                };
-               format!("Plugin updates ready: {plugins} · Sunbird {version} available{hint}")
+               format!("Plugin updates ready: {plugins} · Ember {version} available{hint}")
             },
          );
          return (
@@ -723,14 +723,14 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
       if let Some(version) = found.loader {
          if crate::recovery::installs_loader() {
             return (
-               status.unwrap_or_else(|| format!("Sunbird {version} is available.")),
+               status.unwrap_or_else(|| format!("Ember {version} is available.")),
                "Apply Updates",
                BtnVariant::Primary,
                Action::ApplyUpdates,
             );
          }
          return (
-            format!("Sunbird {version} is available — restart Sunbird to update."),
+            format!("Ember {version} is available — restart Ember to update."),
             "Check for Updates",
             BtnVariant::Secondary,
             Action::CheckUpdates,
@@ -742,11 +742,11 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
          development_note().map_or_else(
             || {
                format!(
-                  "Sunbird {RELEASE} is up to date (build {}).",
+                  "Ember {RELEASE} is up to date (build {}).",
                   update::VERSION
                )
             },
-            |note| format!("{note}. Sunbird {RELEASE} (build {}).", update::VERSION),
+            |note| format!("{note}. Ember {RELEASE} (build {}).", update::VERSION),
          )
       }),
       "Check for Updates",

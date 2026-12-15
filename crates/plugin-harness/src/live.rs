@@ -7,7 +7,10 @@
 
 use std::{
    fs,
-   path::Path,
+   path::{
+      Path,
+      PathBuf,
+   },
    process::{
       Command,
       Stdio,
@@ -175,6 +178,17 @@ pub struct Live<'live> {
 }
 
 /// Tries `step` until it gives something or `limit` passes.
+/// Ember's folder in the guest, as the loader's `home` picks it: beside the
+/// client's `LIBDISCORD_DATA_DIR` on Linux and macOS, `%LOCALAPPDATA%\Ember`
+/// on Windows.
+fn ember_home(data: &Path) -> PathBuf {
+   #[cfg(windows)]
+   if let Some(local) = std::env::var_os("LOCALAPPDATA").filter(|dir| !dir.is_empty()) {
+      return PathBuf::from(local).join("Ember");
+   }
+   data.join("ember")
+}
+
 fn wait<T>(
    what: &'static str,
    limit: Duration,
@@ -410,7 +424,7 @@ impl Live<'_> {
       }
 
       let listed = list()?;
-      let built = fs::read_dir(self.data.join("sunbird").join("plugins"))
+      let built = fs::read_dir(ember_home(self.data).join("plugins"))
          .into_iter()
          .flatten()
          .filter_map(Result::ok)
@@ -458,7 +472,7 @@ impl Live<'_> {
             path: path.to_owned(),
          }
       };
-      let home = self.data.join("sunbird");
+      let home = ember_home(self.data);
       let token = wait("the debug shell's token", START, || {
          fs::read_to_string(home.join("debug-shell-token"))
             .ok()

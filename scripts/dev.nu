@@ -14,14 +14,14 @@ def is-phoenix [dir: string] {
    $marked and not ($dir | path join Update.exe | path exists)
 }
 
-# The Discord Phoenix the injector starts, picked as it does: SUNBIRD_DISCORD, else the install the
+# The Discord Phoenix the injector starts, picked as it does: EMBER_DISCORD, else the install the
 # launcher saved, else the official installer's, else the newest build of a Discord Stable, PTB or
-# Canary install. A channel install keeps its data, and with it Sunbird's home, in <channel>\phoenix.
+# Canary install. A channel install keeps its data, and with it Ember's home, in <channel>\phoenix.
 def phoenix [] {
    let local = $env.LOCALAPPDATA
-   let saved = $local | path join Sunbird discord.txt
-   let dirs = if ($env.SUNBIRD_DISCORD? | default "") != "" {
-      [$env.SUNBIRD_DISCORD]
+   let saved = $local | path join Ember discord.txt
+   let dirs = if ($env.EMBER_DISCORD? | default "") != "" {
+      [$env.EMBER_DISCORD]
    } else {
       let found = if ($saved | path exists) { [(open --raw $saved | str trim)] } else { [] }
       $found | append ([DiscordPhoenix Discord DiscordPTB DiscordCanary] | each {|d| $local | path join $d })
@@ -40,7 +40,7 @@ def phoenix [] {
       let channel = ($app | path basename | str starts-with phoenix-) and ($root | path join Update.exe | path exists)
       return {
          app: $app
-         home: (if $channel { $root | path join phoenix sunbird } else { $local | path join DiscordPhoenix sunbird })
+         home: (if $channel { $root | path join phoenix ember } else { $local | path join DiscordPhoenix ember })
          # Any build of a channel install, so a Discord still running an older build stops too, and
          # Electron Discord beside it keeps running.
          under: (if $channel { $root | path join phoenix- } else { $"($app)\\" })
@@ -49,7 +49,7 @@ def phoenix [] {
          discord: (if $channel { $root } else if $app != ($local | path join DiscordPhoenix app) { $app })
       }
    }
-   error make {msg: "no Discord Phoenix install found, set SUNBIRD_DISCORD to the folder it is installed in"}
+   error make {msg: "no Discord Phoenix install found, set EMBER_DISCORD to the folder it is installed in"}
 }
 
 def home [] { phoenix | get home }
@@ -68,7 +68,7 @@ def esbuild [] {
 # Desktop's shell is always on and wants the per-start token it writes beside its plugins.
 def headers [] {
    let file = home | path join debug-shell-token
-   if ($file | path exists) { {X-Sunbird-Token: (open --raw $file | str trim)} } else { {} }
+   if ($file | path exists) { {X-Ember-Token: (open --raw $file | str trim)} } else { {} }
 }
 
 def matching [filter?: string] {
@@ -90,7 +90,7 @@ def launch [profile: string] {
    let out = target | path join $profile
    let discord = if $phoenix.discord == null { [] } else { [--discord $phoenix.discord] }
    # The debug shell otherwise waits for DevTools to open, and the commands below need it.
-   with-env {SUNBIRD_DEVTOOLS: "1"} {
+   with-env {EMBER_DEVTOOLS: "1"} {
       ^($out | path join phoenix-inject.exe) ...$discord ($out | path join phoenix.dll)
    }
 }

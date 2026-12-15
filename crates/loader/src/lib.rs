@@ -6,7 +6,7 @@
 //! Desktop hooks Discord synchronously, from an APC queued by `DllMain` or the
 //! constructor, then starts on a thread so startup never runs under the OS
 //! loader lock. Plugins come from the bundle stored beside this library (when
-//! present) plus `$PHOENIX_HOME/plugins`.
+//! present) plus `plugins` in Ember's own folder ([`home`]).
 
 #[cfg(windows)]
 #[path = "../../inject/src/channel.rs"]
@@ -117,7 +117,7 @@ fn desktop() {
    phoenix_runtime::native::load_early(&home());
    log::info!("hooked Discord in {:?}", started.elapsed());
    let _ = std::thread::Builder::new()
-      .name("sunbird-init".to_owned())
+      .name("ember-init".to_owned())
       .spawn(run);
 }
 
@@ -133,7 +133,7 @@ fn run() {
       });
       #[cfg(not(unix))]
       let plugins = Vec::new();
-      start(home, plugins)
+      start(home, discord_data(), plugins)
    })) {
       Ok(Ok(started)) => {
          log::info!(
@@ -151,25 +151,63 @@ fn run() {
 }
 
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
-fn start(home: PathBuf, bundled: Vec<Plugin>) -> Result<Started, Error> {
-   phoenix_runtime_desktop::start(home, bundled)
+fn start(home: PathBuf, discord: PathBuf, bundled: Vec<Plugin>) -> Result<Started, Error> {
+   phoenix_runtime_desktop::start(home, discord, bundled)
 }
 
 #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
-fn start(_home: PathBuf, _bundled: Vec<Plugin>) -> Result<Started, Error> {
+fn start(_home: PathBuf, _discord: PathBuf, _bundled: Vec<Plugin>) -> Result<Started, Error> {
    Err(Error::NoTarget)
 }
 
+/// Ember's own folder, which holds its plugins, settings and logs, and the
+/// launcher beside them: `%LOCALAPPDATA%\Ember`, `~/.local/share/ember` or
+/// `~/Library/Application Support/Ember`. `PHOENIX_HOME` overrides it.
+///
+/// A client started with its own `LIBDISCORD_DATA_DIR` keeps Ember's data in
+/// `ember` beside Discord's, so two instances never share plugins.
 fn home() -> PathBuf {
    if let Some(home) = env::var_os("PHOENIX_HOME") {
       return PathBuf::from(home);
    }
+   #[cfg(any(target_os = "macos", target_os = "linux"))]
+   if let Some(data) = env::var_os("LIBDISCORD_DATA_DIR").filter(|dir| !dir.is_empty()) {
+      return PathBuf::from(data).join("ember");
+   }
    #[cfg(target_os = "linux")]
    {
-      // Sits directly under Linux Phoenix's data directory, which holds
-      // `app.lock`, `modules/` and `store/<account>/cache.sqlite`, so its
-      // parent is the `store` root.
-      let data = env::var_os("LIBDISCORD_DATA_DIR").map_or_else(
+      env::var_os("XDG_DATA_HOME")
+         .filter(|dir| !dir.is_empty())
+         .map(PathBuf::from)
+         .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
+         .unwrap_or_else(env::temp_dir)
+         .join("ember")
+   }
+   #[cfg(target_os = "macos")]
+   {
+      env::var_os("HOME")
+         .map_or_else(env::temp_dir, PathBuf::from)
+         .join("Library/Application Support/Ember")
+   }
+   #[cfg(windows)]
+   {
+      env::var_os("LOCALAPPDATA")
+         .filter(|dir| !dir.is_empty())
+         .map_or_else(env::temp_dir, PathBuf::from)
+         .join("Ember")
+   }
+   #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+   {
+      env::temp_dir().join("ember")
+   }
+}
+
+/// Phoenix's own data folder, which holds `app.lock`, `modules/` and
+/// `store/<account>/cache.sqlite`. Ember only reads the cache there.
+fn discord_data() -> PathBuf {
+   #[cfg(target_os = "linux")]
+   {
+      env::var_os("LIBDISCORD_DATA_DIR").filter(|dir| !dir.is_empty()).map_or_else(
          || {
             env::var_os("XDG_DATA_HOME")
                .filter(|dir| !dir.is_empty())
@@ -179,32 +217,21 @@ fn home() -> PathBuf {
                .join("discord-phoenix")
          },
          PathBuf::from,
-      );
-      data.join("sunbird")
+      )
    }
    #[cfg(target_os = "macos")]
    {
-      // Sits directly under macOS Phoenix's data directory, which holds
-      // `app.lock`, `modules/` and `store/<account>/cache.sqlite`, so its
-      // parent is the `store` root.
-      let data = env::var_os("LIBDISCORD_DATA_DIR").map_or_else(
+      env::var_os("LIBDISCORD_DATA_DIR").filter(|dir| !dir.is_empty()).map_or_else(
          || {
             env::var_os("HOME")
                .map_or_else(env::temp_dir, PathBuf::from)
                .join("Library/Application Support/libdiscord")
          },
          PathBuf::from,
-      );
-      data.join("sunbird")
-   }
-   #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
-   {
-      env::temp_dir().join("phoenix")
+      )
    }
    #[cfg(windows)]
    {
-      // Sits directly under Phoenix's data folder so its parent matches the
-      // `store/<account>/cache.sqlite` root.
       env::current_exe()
          .ok()
          .and_then(|exe| channel::data_dir(exe.parent()?))
@@ -214,7 +241,10 @@ fn home() -> PathBuf {
                .map_or_else(env::temp_dir, PathBuf::from)
                .join("DiscordPhoenix")
          })
-         .join("sunbird")
+   }
+   #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+   {
+      env::temp_dir().join("phoenix")
    }
 }
 

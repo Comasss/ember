@@ -32,11 +32,11 @@ let
   date = commit.lastModifiedDate;
   part = start: length: builtins.substring start length date;
   stamp = {
-    SUNBIRD_VERSION = "${part 0 4}.${part 4 2}.${part 6 2}.${part 8 4}-${
+    EMBER_VERSION = "${part 0 4}.${part 4 2}.${part 6 2}.${part 8 4}-${
       builtins.substring 0 9 commit.rev
     }";
   }
-  // lib.optionalAttrs prerelease { SUNBIRD_PRERELEASE = toString commit.lastModified; };
+  // lib.optionalAttrs prerelease { EMBER_PRERELEASE = toString commit.lastModified; };
 
   release =
     craneLib: args: install:
@@ -69,13 +69,13 @@ let
         cargo.common
         // cargo.windows arch cargo.crtStatic
         // {
-          pname = "sunbird-windows-${arch}";
+          pname = "ember-windows-${arch}";
           cargoExtraArgs = "--locked ${members.flags cargo.windowsApps}";
         }
       )
       ''
         install -Dm644 ${dir}/phoenix.dll $out/phoenix-windows-${arch}.dll
-        install -Dm755 ${dir}/phoenix-inject.exe $out/sunbird-windows-${arch}.exe
+        install -Dm755 ${dir}/phoenix-inject.exe $out/ember-windows-${arch}.exe
       '';
 
   # Linked against glibc 2.35, Ubuntu 22.04's, so the loader starts anywhere Discord's AppImage does.
@@ -114,7 +114,7 @@ let
       {
         inherit (cargo.common) src version;
         cargoVendorDir = cargo.vendor craneLib;
-        pname = "sunbird-linux-${arch}";
+        pname = "ember-linux-${arch}";
         strictDeps = true;
         # sunhook-sys compiles with `clang` by name, and zig links.
         nativeBuildInputs = [
@@ -158,13 +158,13 @@ let
   committed = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
-      ../scripts/sunbird-linux.sh
-      ../scripts/sunbird-macos.sh
+      ../scripts/ember-linux.sh
+      ../scripts/ember-macos.sh
       ../scripts/install-discord.sh
     ];
   };
 
-  natives = pkgs.runCommand "sunbird-site-natives" { } ''
+  natives = pkgs.runCommand "ember-site-natives" { } ''
     mkdir $out
     cp ${committed}/scripts/* $out/
     ${lib.concatMapStrings (part: "cp ${part}/* $out/\n") (
@@ -176,7 +176,7 @@ let
     ''}
     ${lib.optionalString prerelease ''
       # The Windows launcher updates itself only from the latest release, which is always stable.
-      rm $out/sunbird-windows-*.exe
+      rm $out/ember-windows-*.exe
     ''}
   '';
 
@@ -205,13 +205,13 @@ let
           cp work/${release}/plugins/* work/${release}/version.json $out/${release}/
         '';
     in
-    pkgs.runCommand "sunbird-old-loaders" { } (
+    pkgs.runCommand "ember-old-loaders" { } (
       "mkdir $out\n" + lib.concatStrings (lib.mapAttrsToList unpack releases)
     );
 
   site = packages.plugins.override { inherit natives loaders; };
 in
-pkgs.runCommand "sunbird-site${lib.optionalString prerelease "-prerelease"}"
+pkgs.runCommand "ember-site${lib.optionalString prerelease "-prerelease"}"
   {
     nativeBuildInputs = [ pkgs.gnutar ];
     passthru = {
@@ -230,7 +230,7 @@ pkgs.runCommand "sunbird-site${lib.optionalString prerelease "-prerelease"}"
       # Google Safe Browsing flagged the whole site for serving the unsigned launchers, so they ship as
       # release assets, with the Linux loaders, whose release URLs never change bytes for Nix fetches.
       mkdir $out/assets
-      mv web/plugins/sunbird-windows-*.exe $out/assets/
+      mv web/plugins/ember-windows-*.exe $out/assets/
       cp web/plugins/libphoenix-linux-*.so $out/assets/
     ''}
     tar --sort=name --mtime=@${toString commit.lastModified} --owner=0 --group=0 --numeric-owner \

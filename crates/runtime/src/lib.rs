@@ -194,7 +194,7 @@ pub enum Error {
    NotUtf8 { url: String },
    #[error(transparent)]
    Fetch(#[from] fetch::FetchError),
-   #[error("update Sunbird to {version} first, the site's plugins need it")]
+   #[error("update Ember to {version} first, the site's plugins need it")]
    LoaderOutdated { version: String },
    #[error("{url}: SHA-256 {actual} is not the {expected} the repository lists")]
    HashMismatch {
@@ -206,7 +206,10 @@ pub enum Error {
 
 pub struct State {
    pub image: Image<'static>,
+   /// Ember's own folder: plugins, settings and their storage.
    pub home:  PathBuf,
+   /// Phoenix's data folder, read for `store/<account>/cache.sqlite`.
+   files:     PathBuf,
    js:        Mutex<js::Engine>,
 }
 
@@ -339,9 +342,9 @@ pub struct Header {
    /// `// @enabled false`, for plugins that stay off until the user turns
    /// them on.
    pub default_off: bool,
-   /// `// @min-sunbird <version>`, the oldest loader the plugin runs on,
+   /// `// @min-ember <version>`, the oldest loader the plugin runs on,
    /// compared to [`update::VERSION`] as a string.
-   pub min_sunbird: Option<String>,
+   pub min_ember: Option<String>,
    /// `// @restart`, for plugins whose switch and settings apply only after
    /// Discord restarts.
    pub restart:     bool,
@@ -372,7 +375,7 @@ impl From<&str> for Header {
                header.platform = PluginPlatform::AnyOf(targets);
             },
             "enabled" => header.default_off = value == "false",
-            "min-sunbird" => header.min_sunbird = Some(value.to_owned()),
+            "min-ember" => header.min_ember = Some(value.to_owned()),
             "restart" => header.restart = value != "false",
             _ => {},
          }
@@ -913,7 +916,7 @@ pub fn cancel_restart(name: &str) {
 }
 
 /// Offers to restart Discord for the plugins changed since the last offer.
-/// Platforms call it when the user leaves Sunbird's settings.
+/// Platforms call it when the user leaves Ember's settings.
 pub fn offer_pending_restart() {
    let names = std::mem::take(
       &mut *RESTART_PENDING
@@ -1254,15 +1257,16 @@ pub struct Started {
 
 /// Starts phoenix on `platform` against the first loaded library named in
 /// [`LIBRARIES`]. `bundled` plugins load first, and a file in `home/plugins`
-/// with the same name replaces one.
+/// with the same name replaces one. `files` is Phoenix's own data folder.
 pub fn start(
    platform: &'static dyn Platform,
    home: PathBuf,
+   files: PathBuf,
    bundled: Vec<Plugin>,
 ) -> Result<Started, Error> {
    let image = target()?;
    let registry = hook(&image)?;
-   start_hooked(platform, image, registry, home, bundled)
+   start_hooked(platform, image, registry, home, files, bundled)
 }
 
 /// [`start`] for a target whose registry [`hook`] already swapped.
@@ -1271,6 +1275,7 @@ pub fn start_hooked(
    image: Image<'static>,
    registry: &'static GatewayRegistry,
    home: PathBuf,
+   files: PathBuf,
    bundled: Vec<Plugin>,
 ) -> Result<Started, Error> {
    set_platform(platform);
@@ -1278,6 +1283,7 @@ pub fn start_hooked(
    let state = State {
       image,
       home,
+      files,
       js: Mutex::new(engine),
    };
    STATE.set(state).map_err(|_| Error::AlreadyStarted)?;
@@ -1295,7 +1301,6 @@ pub fn start_hooked(
       }
    }
    js.retain(|(name, _)| !components.contains_key(name));
-   #[allow(unused_mut, reason = "iOS has no wasm plugins to add")]
    let mut plugins = js::load_plugins(state, js)?;
    match wasm::start(&state.home) {
       Ok(host) => {
@@ -1324,13 +1329,9 @@ impl State {
       self.home.join("plugins.json")
    }
 
-   /// The app's data directory holding both phoenix's home and Phoenix's
-   /// `store/<account>/cache.sqlite`.
+   /// Phoenix's data folder, which holds `store/<account>/cache.sqlite`.
    pub fn files_dir(&self) -> PathBuf {
-      self
-         .home
-         .parent()
-         .map_or_else(|| self.home.clone(), Path::to_path_buf)
+      self.files.clone()
    }
 
    pub fn plugins_dir(&self) -> PathBuf {

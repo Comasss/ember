@@ -122,13 +122,13 @@ pub enum WasmError {
    Compile { name: String, message: String },
    #[error("{name}: imports {import}, which no grant provides")]
    UnknownImport { name: String, import: String },
-   #[error("{name}: the sunbird:manifest section is missing or not JSON")]
+   #[error("{name}: the ember:manifest section is missing or not JSON")]
    Manifest { name: String },
-   #[error("{name}: needs Sunbird {min} or newer")]
+   #[error("{name}: needs Ember {min} or newer")]
    TooOld { name: String, min: String },
    /// The plugin imports a function or type this host lacks: one added after
-   /// this Sunbird, or one removed since the plugin was built.
-   #[error("{name}: built for another Sunbird, check for updates ({detail})")]
+   /// this Ember, or one removed since the plugin was built.
+   #[error("{name}: built for another Ember, check for updates ({detail})")]
    Outdated { name: String, detail: String },
    #[error("{name}: {message}")]
    Start { name: String, message: String },
@@ -136,7 +136,7 @@ pub enum WasmError {
    NotStarted,
 }
 
-/// The `sunbird:manifest` custom section `sunbird_sdk::plugin!` writes.
+/// The `ember:manifest` custom section `ember_sdk::plugin!` writes.
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 struct Manifest {
@@ -147,7 +147,7 @@ struct Manifest {
    author:      Option<String>,
    #[serde(default)]
    enabled:     Option<bool>,
-   min_sunbird: Option<String>,
+   min_ember: Option<String>,
    #[serde(default)]
    restart:     bool,
 }
@@ -214,8 +214,8 @@ pub struct Guest {
 pub struct Shared {
    name:        String,
    permissions: Arc<Permissions>,
-   specs:       Mutex<Vec<bindings::sunbird::plugin::settings::Spec>>,
-   shortcuts:   Mutex<Vec<bindings::sunbird::plugin::settings::Shortcut>>,
+   specs:       Mutex<Vec<bindings::ember::plugin::settings::Spec>>,
+   shortcuts:   Mutex<Vec<bindings::ember::plugin::settings::Shortcut>>,
    chosen:      Mutex<BTreeMap<String, Chosen>>,
    storage:     PathBuf,
    io:          Mutex<Io>,
@@ -263,7 +263,7 @@ pub struct Exports {
    gateway_send:  Option<handlers::gateway_send_handler::Guest>,
 }
 
-use bindings::exports::sunbird::plugin as handlers;
+use bindings::exports::ember::plugin as handlers;
 
 impl Exports {
    fn load(
@@ -565,7 +565,7 @@ impl Host {
             // A thread the OS refuses leaves its share to the others, or to
             // the load loop.
             if let Err(err) = thread::Builder::new()
-               .name("sunbird-wasm-compile".to_owned())
+               .name("ember-wasm-compile".to_owned())
                .spawn_scoped(scope, work)
             {
                log::warn!("wasm: could not start a compile thread: {err}");
@@ -630,7 +630,7 @@ impl Host {
             continue;
          }
          let interface = import
-            .strip_prefix("sunbird:plugin/")
+            .strip_prefix("ember:plugin/")
             .and_then(|rest| rest.split('@').next());
          let Some((_, grant)) =
             interface.and_then(|interface| GRANTED.iter().find(|(known, _)| *known == interface))
@@ -767,7 +767,7 @@ impl Host {
          version:     manifest.version,
          author:      manifest.author,
          default_off: manifest.enabled == Some(false),
-         min_sunbird: manifest.min_sunbird,
+         min_ember: manifest.min_ember,
          restart:     manifest.restart,
       };
       let crc = crc32fast::hash(bytes);
@@ -1293,7 +1293,7 @@ impl Plugin {
             // Compiling can take a second, which the executor can't spend.
             let starting = Arc::clone(&plugin);
             if let Err(err) = std::thread::Builder::new()
-               .name("sunbird-wasm-restart".to_owned())
+               .name("ember-wasm-restart".to_owned())
                .spawn(move || host.restart(&starting, token))
             {
                plugin.fail_start(token, format!("no restart thread: {err}"));
@@ -1443,7 +1443,7 @@ pub fn grants_of(name: &str, bytes: &[u8]) -> Result<Permissions, WasmError> {
          let interface = import
             .name
             .name
-            .strip_prefix("sunbird:plugin/")
+            .strip_prefix("ember:plugin/")
             .and_then(|rest| rest.split('@').next());
          if let Some((_, grant)) =
             interface.and_then(|interface| GRANTED.iter().find(|(known, _)| *known == interface))
@@ -1461,7 +1461,7 @@ pub fn version_of(bytes: &[u8]) -> Option<String> {
    manifest(bytes)?.version
 }
 
-/// The manifest of `bytes`, or why this Sunbird can't run them as plugin
+/// The manifest of `bytes`, or why this Ember can't run them as plugin
 /// `name`.
 fn vet(name: &str, bytes: &[u8]) -> Result<Manifest, WasmError> {
    let manifest = manifest(bytes).ok_or_else(|| {
@@ -1470,7 +1470,7 @@ fn vet(name: &str, bytes: &[u8]) -> Result<Manifest, WasmError> {
       }
    })?;
    if manifest.platform.supported()
-      && let Some(min) = &manifest.min_sunbird
+      && let Some(min) = &manifest.min_ember
       && crate::update::outdated(min)
    {
       return Err(WasmError::TooOld {
@@ -1481,19 +1481,19 @@ fn vet(name: &str, bytes: &[u8]) -> Result<Manifest, WasmError> {
    Ok(manifest)
 }
 
-/// The `min-sunbird` component `bytes` declare.
-pub(crate) fn min_sunbird(bytes: &[u8]) -> Option<String> {
-   manifest(bytes)?.min_sunbird
+/// The `min-ember` component `bytes` declare.
+pub(crate) fn min_ember(bytes: &[u8]) -> Option<String> {
+   manifest(bytes)?.min_ember
 }
 
-/// Reads the `sunbird:manifest` custom section, which the core module carries
+/// Reads the `ember:manifest` custom section, which the core module carries
 /// inside the component.
 fn manifest(bytes: &[u8]) -> Option<Manifest> {
    wasmparser::Parser::new(0)
       .parse_all(bytes)
       .find_map(|payload| {
          match payload.ok()? {
-            wasmparser::Payload::CustomSection(section) if section.name() == "sunbird:manifest" => {
+            wasmparser::Payload::CustomSection(section) if section.name() == "ember:manifest" => {
                Some(section.data())
             },
             _ => None,
@@ -1516,7 +1516,7 @@ mod platform_tests {
    fn component(manifest: &str) -> Vec<u8> {
       let mut section = Vec::with_capacity(17 + manifest.len());
       section.push(16);
-      section.extend_from_slice(b"sunbird:manifest");
+      section.extend_from_slice(b"ember:manifest");
       section.extend_from_slice(manifest.as_bytes());
       let mut bytes = b"\0asm\x0d\0\x01\0\0".to_vec();
       bytes.push(u8::try_from(section.len()).unwrap());
@@ -1528,7 +1528,7 @@ mod platform_tests {
    fn foreign_component_stays_listed_without_a_session() {
       // A valid component containing only a manifest. It has no lifecycle export to start.
       let bytes = foreign_component("a");
-      let dir = std::env::temp_dir().join("sunbird-platform-test");
+      let dir = std::env::temp_dir().join("ember-platform-test");
       let host = start(&dir).unwrap();
       let name = "unsupported-fixture";
       let checked = host.check(name, &bytes).unwrap();
@@ -1555,7 +1555,7 @@ mod platform_tests {
    fn refused_component_stays_listed_as_failed() {
       // It runs here, but has no lifecycle export to start.
       let bytes = component(r#"{"version":"1.0.0"}"#);
-      let dir = std::env::temp_dir().join("sunbird-platform-test");
+      let dir = std::env::temp_dir().join("ember-platform-test");
       let host = start(&dir).unwrap();
       let name = "refused-fixture";
       assert!(host.check(name, &bytes).is_err());
@@ -1581,7 +1581,7 @@ mod platform_tests {
 
    #[test]
    fn source_rejects_modified_file() {
-      let dir = std::env::temp_dir().join("sunbird-source-integrity-test");
+      let dir = std::env::temp_dir().join("ember-source-integrity-test");
       let _ = std::fs::create_dir_all(&dir);
       let path = dir.join("plugin.wasm");
       let original = foreign_component("orig");

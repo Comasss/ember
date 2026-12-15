@@ -34,8 +34,8 @@ use crate::{
    wasm::{
       Guest,
       bindings::{
-         exports::sunbird::plugin::ui_handler::Event as UiEvent,
-         sunbird::plugin::ui,
+         exports::ember::plugin::ui_handler::Event as UiEvent,
+         ember::plugin::ui,
       },
       imports::{
          Mounted,

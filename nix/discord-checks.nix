@@ -19,7 +19,7 @@ let
       check =
         build:
         lib.nameValuePair build.version (
-          pkgs.runCommand "sunbird-locators-${platform}-${build.version}"
+          pkgs.runCommand "ember-locators-${platform}-${build.version}"
             {
               DISCORD_PINS = builtins.toFile "discord.json" (builtins.toJSON { distros.${platform} = build; });
               nativeBuildInputs = [
@@ -44,7 +44,7 @@ let
     platform: builds:
     lib.nameValuePair "locators-${platform}" (
       pkgs.symlinkJoin {
-        name = "sunbird-locators-${platform}";
+        name = "ember-locators-${platform}";
         paths = lib.attrValues builds;
       }
     )

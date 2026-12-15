@@ -45,9 +45,9 @@ def main [
       | ignore
 
    with-env {
-      SUNBIRD_STAND_IN: ($target | path join release libstand_in.so)
-      SUNBIRD_EVENTS: ($out | path join events)
-      SUNBIRD_PLUGINS: ($out | path join plugins)
+      EMBER_STAND_IN: ($target | path join release libstand_in.so)
+      EMBER_EVENTS: ($out | path join events)
+      EMBER_PLUGINS: ($out | path join plugins)
    } {
       ^cargo test -p plugin-harness --test plugins -- ...$filter
    }

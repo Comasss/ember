@@ -92,11 +92,11 @@ static NOTICE: Mutex<Option<Notice>> = Mutex::new(None);
 fn report(result: Result<String, String>) {
    let notice = match result {
       Ok(done) => {
-         log::info!("sunbird themes: {done}");
+         log::info!("ember themes: {done}");
          Notice::Done(done)
       },
       Err(err) => {
-         log::warn!("sunbird themes: {err}");
+         log::warn!("ember themes: {err}");
          phoenix_ui_desktop::toast(&err);
          Notice::Failed(err)
       },
@@ -373,7 +373,7 @@ pub(super) fn open_settings(file: String) {
          file,
          params: spec.meta.params,
       };
-      crate::modal::refill_page_fields(&format!("sunbird-tree-{tree}-"));
+      crate::modal::refill_page_fields(&format!("ember-tree-{tree}-"));
       let closed: Arc<dyn Fn() + Send + Sync> = Arc::new(move || close(tree));
       settings.shown = crate::modal::open_page_closing(dialog(&settings), Some(closed));
       let older = SETTINGS
@@ -445,7 +445,7 @@ fn change(tree: u64, event: Option<PageEvent>) {
    drop(slot);
    if reset {
       // The text boxes show what they were created with until refilled.
-      crate::modal::refill_page_fields(&format!("sunbird-tree-{tree}-"));
+      crate::modal::refill_page_fields(&format!("ember-tree-{tree}-"));
    }
    crate::modal::replace_page(shown, page);
    save_soon();
@@ -816,19 +816,19 @@ fn toolbar(b: &Builder, supported: bool) -> RawDiv {
    let mut actions = b.h_row(6.0, false);
    for (id, label, variant, action) in [
       (
-         "sunbird-theme-import-file",
+         "ember-theme-import-file",
          "+ File",
          BtnVariant::Primary,
          Action::ImportThemeFile,
       ),
       (
-         "sunbird-theme-import-url",
+         "ember-theme-import-url",
          "+ URL",
          BtnVariant::Secondary,
          Action::ImportThemeUrl,
       ),
       (
-         "sunbird-theme-folder",
+         "ember-theme-folder",
          "Open Folder",
          BtnVariant::Secondary,
          Action::OpenThemesFolder,
@@ -901,7 +901,7 @@ fn card(b: &Builder, theme: ThemeFile, active: Option<&str>, supported: bool) ->
       controls = b.push_div(
          controls,
          b.switch_row(
-            &format!("sunbird-theme-{}", theme.file),
+            &format!("ember-theme-{}", theme.file),
             "",
             None,
             active == Some(theme.file.as_str()),

@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
-use exports::sunbird::plugin::ui_handler::Event;
-use sunbird::plugin::{
+use exports::ember::plugin::ui_handler::Event;
+use ember::plugin::{
    gateway::{
       Filter,
       Payload,
@@ -31,18 +31,18 @@ use sunbird::plugin::{
       mount,
    },
 };
-use sunbird_sdk::{
+use ember_sdk::{
    Event as Gateway,
    Slot,
 };
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, ember_sdk::Tag)]
 enum Hook {
    Button,
    Presence,
 }
 
-#[derive(Clone, Copy, sunbird_sdk::Choice)]
+#[derive(Clone, Copy, ember_sdk::Choice)]
 enum Mode {
    #[choice(value = "friends", label = "Online friends")]
    Friends,
@@ -52,7 +52,7 @@ enum Mode {
    Both,
 }
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ember_sdk::Settings)]
 struct Options {
    #[setting(key = "mode", title = "Show in server list", default = Mode::Friends)]
    mode: Mode,
@@ -120,7 +120,7 @@ async fn refresh() {
 
 struct ServerListIndicators;
 
-#[sunbird_sdk::plugin(
+#[ember_sdk::plugin(
    platform: "desktop",
    grants: [gateway],
    settings: Options,
