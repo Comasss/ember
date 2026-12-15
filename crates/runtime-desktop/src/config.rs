@@ -22,7 +22,7 @@ pub struct LauncherConfig {
    pub onboarded:       bool,
    /// The OS starts Sunbird's launcher at login.
    pub auto_start:      bool,
-   /// Windows opens Discord in the tray at login.
+   /// Windows opens Discord minimized at login.
    pub start_minimized: bool,
    /// The launcher downloads a newer loader before each start.
    pub auto_update:     bool,

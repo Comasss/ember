@@ -1,7 +1,8 @@
 //! macOS desktop backend. Clipboard, links, notifications and the file picker
-//! go through the system's own command-line tools, and the tray is an
-//! `NSStatusItem` made through the Objective-C runtime on Discord's main
-//! thread, so the crate links nothing beyond libSystem.
+//! go through the system's own command-line tools, and the shortcuts are an
+//! `NSEvent` monitor made through the Objective-C runtime on Discord's main
+//! thread, so the crate links nothing beyond libSystem. Nothing here adds a
+//! menu bar item.
 
 use std::{
    ffi::{
@@ -34,7 +35,6 @@ use crate::{
    Error,
    Pick,
    Pointer,
-   TrayAction,
 };
 
 /// Spawns `command` and waits for it on a background thread, so it never
@@ -235,12 +235,9 @@ impl DesktopHost for Host {
       }
    }
 
-   fn start_tray() {
+   fn start_shortcuts() {
       static STARTED: Once = Once::new();
-      STARTED.call_once(|| {
-         on_main(start_status_item);
-         on_main(start_shortcuts);
-      });
+      STARTED.call_once(|| on_main(start_shortcuts));
    }
 }
 
@@ -379,9 +376,6 @@ unsafe extern "C" {
    fn objc_msgSend();
    #[cfg(target_arch = "x86_64")]
    fn objc_msgSend_stret();
-   fn objc_allocateClassPair(superclass: Id, name: *const c_char, extra: usize) -> Id;
-   fn objc_registerClassPair(class: Id);
-   fn class_addMethod(class: Id, name: Sel, imp: *const c_void, types: *const c_char) -> bool;
 }
 
 unsafe extern "C" {
@@ -433,13 +427,9 @@ msg_send!(send_responds(selector: Sel) -> bool);
 msg_send!(send_usize() -> usize);
 msg_send!(send_u16() -> u16);
 msg_send!(send_index(at: usize) -> Id);
-msg_send!(send_isize(arg: isize) -> ());
-msg_send!(send_f64(arg: f64) -> Id);
 msg_send!(send_str(arg: *const c_char) -> Id);
 msg_send!(send_cstr() -> *const c_char);
 msg_send!(send_monitor(mask: u64, handler: *const Block) -> Id);
-msg_send!(send_symbol(name: Id, description: Id) -> Id);
-msg_send!(send_item(title: Id, action: Sel, key: Id) -> Id);
 msg_send!(send_tag() -> isize);
 
 pub mod input;
@@ -482,117 +472,9 @@ fn on_main(work: impl FnOnce() + Send + 'static) {
    }
 }
 
-/// The status item's menu calls this with the clicked item, whose tag is its
-/// index in [`TrayAction::MENU`]. Actions may block, so they run elsewhere.
-extern "C" fn tray_clicked(_this: Id, _selector: Sel, sender: Id) {
-   // SAFETY: AppKit passes the `NSMenuItem` that was clicked.
-   let tag = unsafe { send_tag(sender, sel(c"tag")) };
-   let Some(action) = usize::try_from(tag)
-      .ok()
-      .and_then(|at| TrayAction::MENU.get(at).copied().flatten())
-   else {
-      return;
-   };
-   spawn("sunbird-tray", move || action.run());
-}
-
 /// Runs `work` on a thread of its own, since `AppKit`'s may not block.
 fn spawn(name: &str, work: impl FnOnce() + Send + 'static) {
    let _ = thread::Builder::new().name(name.to_owned()).spawn(work);
-}
-
-/// One instance of a new `NSObject` subclass `name`, kept for the life of the
-/// process, whose methods are `(selector, imp, types)` tuples.
-///
-/// # Safety
-///
-/// On the main thread, and each `imp` matches its Objective-C `types` encoding.
-unsafe fn target_object(name: &CStr, methods: &[(&CStr, *const c_void, &CStr)]) -> Id {
-   let mut target = class(name);
-   if target.is_null() {
-      // SAFETY: registers a new subclass with the caller's methods.
-      unsafe {
-         target = objc_allocateClassPair(class(c"NSObject"), name.as_ptr(), 0);
-         if target.is_null() {
-            return ptr::null_mut();
-         }
-         for &(selector, imp, types) in methods {
-            class_addMethod(target, sel(selector), imp, types.as_ptr());
-         }
-         objc_registerClassPair(target);
-      }
-   }
-   // SAFETY: a fresh instance of an `NSObject` subclass, owned forever.
-   unsafe { send(send(target, sel(c"alloc")), sel(c"init")) }
-}
-
-fn start_status_item() {
-   /// `NSVariableStatusItemLength`.
-   const VARIABLE_LENGTH: f64 = -1.0;
-
-   // SAFETY: on the main thread; every object is checked for nil before
-   // anything depends on it, and the item, menu and target are kept for the
-   // life of the process.
-   unsafe {
-      let bar = send(class(c"NSStatusBar"), sel(c"systemStatusBar"));
-      let target = target_object(c"SunbirdTrayTarget", &[(
-         c"sunbirdTray:",
-         tray_clicked as *const c_void,
-         c"v@:@",
-      )]);
-      if bar.is_null() || target.is_null() {
-         log::info!("tray: AppKit is not available");
-         return;
-      }
-      let item = send(
-         send_f64(bar, sel(c"statusItemWithLength:"), VARIABLE_LENGTH),
-         sel(c"retain"),
-      );
-      let button = send(item, sel(c"button"));
-      let image = send_symbol(
-         class(c"NSImage"),
-         sel(c"imageWithSystemSymbolName:accessibilityDescription:"),
-         ns_string("bird"),
-         ns_string("Sunbird"),
-      );
-      if image.is_null() {
-         send_id(button, sel(c"setTitle:"), ns_string("Sunbird"));
-      } else {
-         send_id(button, sel(c"setImage:"), image);
-      }
-      send_id(button, sel(c"setToolTip:"), ns_string("Sunbird"));
-
-      let menu = send_id(
-         send(class(c"NSMenu"), sel(c"alloc")),
-         sel(c"initWithTitle:"),
-         ns_string("Sunbird"),
-      );
-      for (at, entry) in TrayAction::MENU.iter().enumerate() {
-         let menu_item = entry.map_or_else(
-            || send(class(c"NSMenuItem"), sel(c"separatorItem")),
-            |action| {
-               let menu_item = send_item(
-                  send(class(c"NSMenuItem"), sel(c"alloc")),
-                  sel(c"initWithTitle:action:keyEquivalent:"),
-                  ns_string(action.label()),
-                  sel(c"sunbirdTray:"),
-                  // An uppercase key adds Shift to the default Command, so
-                  // the menu shows the monitor's Shift-Command-X.
-                  ns_string(if matches!(action, TrayAction::OpenDevtools) {
-                     "X"
-                  } else {
-                     ""
-                  }),
-               );
-               send_id(menu_item, sel(c"setTarget:"), target);
-               send_isize(menu_item, sel(c"setTag:"), at.cast_signed());
-               menu_item
-            },
-         );
-         send_id(menu, sel(c"addItem:"), menu_item);
-      }
-      send_id(item, sel(c"setMenu:"), menu);
-   }
 }
 
 struct Shortcut {

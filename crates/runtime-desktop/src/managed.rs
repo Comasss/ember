@@ -254,7 +254,7 @@ impl Kept {
          },
          Self::NotLoaded { running } => {
             format!(
-               "it is installed, but Discord started with {running}. Quit Discord from the tray \
+               "it is installed, but Discord started with {running}. Quit Discord completely \
                 and open Sunbird again"
             )
          },

@@ -1,8 +1,8 @@
 //! Notification banners drawn inside Discord (`phoenix.ui.toast` and
 //! `phoenix.ui.notify`), pushed onto the overlays [`crate::modal`] hooks.
 //!
-//! They replace tray balloons, which are easy to miss and on some Windows
-//! setups never show at all.
+//! Sunbird has no tray icon of its own, so these are how it speaks up while
+//! Discord is open.
 
 use std::{
    ffi::c_void,

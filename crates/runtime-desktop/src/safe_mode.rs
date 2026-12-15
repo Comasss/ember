@@ -1,5 +1,5 @@
 //! Starts every plugin off for one start after two sessions in a row ended
-//! badly, or when the tray asked for it. A session ends badly when Discord
+//! badly, or when Settings asked for it. A session ends badly when Discord
 //! exits within [`STEADY`] of starting or its window stops answering for
 //! [`HUNG_POLLS`] polls, which covers crashes and the freezes users kill.
 
@@ -33,7 +33,7 @@ const HUNG_POLLS: u32 = 2;
 /// Sessions in a row that ended badly, as the last one left it.
 const STREAK_FILE: &str = "unclean-starts";
 
-/// Left by the tray's restart without plugins.
+/// Left by Settings' restart without plugins.
 const ASKED_FILE: &str = "safe-mode-next";
 
 /// Why this start keeps plugins off.

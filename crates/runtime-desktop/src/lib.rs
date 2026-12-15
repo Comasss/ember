@@ -1,6 +1,6 @@
 //! phoenix on Desktop Phoenix: the HTTP transport hooks, the
 //! Sunbird pages in User Settings, message accessories, member list
-//! decorations and the tray.
+//! decorations and keyboard shortcuts.
 
 #![cfg(any(windows, target_os = "macos", target_os = "linux"))]
 
@@ -1341,12 +1341,10 @@ impl Platform for Desktop {
       if std::env::var_os("SUNBIRD_DEVTOOLS").is_some() {
          start_shell();
       }
-      phoenix_ui_desktop::start_tray(phoenix_ui_desktop::TrayConfig {
-         devtools_url:     Arc::new(start_shell),
-         plugins_dir:      state.plugins_dir(),
-         on_reload_all:    Some(Arc::new(phoenix_runtime::reload_all)),
-         on_check_updates: Some(Arc::new(phoenix_runtime::update::check_now)),
-         on_safe_restart:  Some(Arc::new(safe_mode::restart_without_plugins)),
+      // What a tray menu offered lives in User Settings -> Sunbird, and the
+      // shortcuts need no window of Sunbird's own.
+      phoenix_ui_desktop::start(phoenix_ui_desktop::HostConfig {
+         devtools_url: Arc::new(start_shell),
       });
       if let Some(reason) = safe_mode::reason() {
          let why = match reason {

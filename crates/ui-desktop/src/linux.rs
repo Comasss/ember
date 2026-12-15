@@ -21,7 +21,6 @@ use std::{
       Arc,
       Mutex,
       MutexGuard,
-      Once,
       OnceLock,
       PoisonError,
    },
@@ -37,7 +36,6 @@ use crate::{
    Pick,
    Pointer,
    Progress,
-   TrayAction,
 };
 
 /// The servers known to update a notification in place with the `value`
@@ -217,37 +215,6 @@ fn progress(progress: &Progress<'_>) -> bool {
    }
    output.status.success() && id.is_some()
 }
-
-/// The tray icon as an `AppIndicator` (`StatusNotifierItem`, which KDE shows
-/// natively and GNOME with its `AppIndicator` extension), run by the system
-/// Python's GTK bindings so Discord's process loads no GTK. Takes the icon,
-/// then one label per [`TrayAction::MENU`] entry, empty for a separator.
-/// Prints the index of each clicked entry and exits when its stdin closes,
-/// which is when Discord exits.
-const TRAY_PY: &str = r#"
-import sys, gi
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, GLib
-try:
-    gi.require_version("AyatanaAppIndicator3", "0.1")
-    from gi.repository import AyatanaAppIndicator3 as AI
-except (ValueError, ImportError):
-    gi.require_version("AppIndicator3", "0.1")
-    from gi.repository import AppIndicator3 as AI
-tray = AI.Indicator.new("sunbird", sys.argv[1], AI.IndicatorCategory.APPLICATION_STATUS)
-tray.set_title("Sunbird")
-menu = Gtk.Menu()
-for at, label in enumerate(sys.argv[2:]):
-    item = Gtk.MenuItem(label=label) if label else Gtk.SeparatorMenuItem()
-    if label:
-        item.connect("activate", lambda _, at=at: print(at, flush=True))
-    menu.append(item)
-menu.show_all()
-tray.set_menu(menu)
-tray.set_status(AI.IndicatorStatus.ACTIVE)
-GLib.io_add_watch(0, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, lambda *_: Gtk.main_quit())
-Gtk.main()
-"#;
 
 fn pipe_to(mut command: Command, text: &str) -> bool {
    let Ok(mut child) = command
@@ -458,105 +425,4 @@ impl DesktopHost for Host {
    fn progress(progress: &Progress<'_>) -> bool {
       self::progress(progress)
    }
-
-   fn start_tray() {
-      static STARTED: Once = Once::new();
-      STARTED.call_once(|| {
-         if let Err(err) = start_indicator() {
-            log::info!("tray: {err}, press Ctrl+Shift+X in Discord for Sunbird DevTools");
-         }
-      });
-   }
-}
-
-/// Sunbird's tray icon, written beside the launcher in
-/// `$XDG_DATA_HOME/sunbird`. Its file name is what the tray host looks up:
-/// Plasma draws Discord's app icon for anything named `com.discord.libdiscord`,
-/// whatever the file holds.
-const TRAY_ICON: &[u8] = include_bytes!("tools.sunbird.Sunbird.png");
-
-/// Sunbird's own icon, else Discord's from its `AppImage` or package, else
-/// Discord's icon name.
-fn icon() -> String {
-   if let Some(dir) = data_home().map(|data| data.join("sunbird")) {
-      let png = dir.join("tools.sunbird.Sunbird.png");
-      let current = std::fs::read(&png).is_ok_and(|bytes| bytes == TRAY_ICON);
-      let written = if current {
-         Ok(())
-      } else {
-         std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&png, TRAY_ICON))
-      };
-      match written {
-         Ok(()) => return png.to_string_lossy().into_owned(),
-         Err(err) => {
-            log::warn!(
-               "tray: writing {}: {err}, using Discord's icon",
-               png.display()
-            );
-         },
-      }
-   }
-   env::current_exe()
-      .ok()
-      .and_then(|exe| {
-         Some(
-            exe.parent()?
-               .parent()?
-               .join("share/icons/hicolor/64x64/apps"),
-         )
-      })
-      .map(|dir| dir.join("com.discord.libdiscord.png"))
-      .filter(|png| png.is_file())
-      .map_or_else(
-         || "com.discord.libdiscord".to_owned(),
-         |png| png.to_string_lossy().into_owned(),
-      )
-}
-
-fn start_indicator() -> Result<(), Error> {
-   let mut python = Command::new("python3");
-   python
-      .args(["-I", "-c", TRAY_PY])
-      .arg(icon())
-      .args(TrayAction::MENU.map(|entry| entry.map_or("", TrayAction::label)))
-      .stdin(Stdio::piped())
-      .stdout(Stdio::piped())
-      .stderr(Stdio::null());
-   let mut child = python.spawn().map_err(|err| {
-      Error::Platform {
-         message: format!("python3 for the tray: {err}"),
-      }
-   })?;
-   let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
-      return Err(Error::Platform {
-         message: "tray pipes missing".to_owned(),
-      });
-   };
-   thread::Builder::new()
-      .name("sunbird-tray".to_owned())
-      .spawn(move || {
-         for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-            if let Some(action) = line
-               .trim()
-               .parse::<usize>()
-               .ok()
-               .and_then(|at| TrayAction::MENU.get(at).copied().flatten())
-            {
-               action.run();
-            }
-         }
-         drop(stdin);
-         if child.wait().is_ok_and(|status| !status.success()) {
-            log::info!(
-               "tray: needs python3 with GTK 3 and AppIndicator bindings; press Ctrl+Shift+X in \
-                Discord for Sunbird DevTools"
-            );
-         }
-      })
-      .map(drop)
-      .map_err(|err| {
-         Error::Platform {
-            message: format!("tray thread: {err}"),
-         }
-      })
 }

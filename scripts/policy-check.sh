@@ -1,17 +1,19 @@
 #!/bin/sh
-# Fails when code that opens, skips or hooks Phoenix's early-access gate comes
-# back: its locators, its evaluator, `client_access::enforced`, the strings
-# those were anchored on, a gate-only launch mode, or a patch on the 14-day
-# build expiry of early-access builds. The mod runs only on
-# accounts that already have Phoenix (AGENTS.md, Hard rules).
+# Fails when code the hard rules in AGENTS.md forbid comes back:
+#
+# - Phoenix's early-access gate: its locators, its evaluator,
+#   `client_access::enforced`, the strings those were anchored on, a gate-only
+#   launch mode, or a patch on the 14-day build expiry of early-access builds.
+# - A system tray or menu bar icon: `Shell_NotifyIconW` on Windows,
+#   `NSStatusItem` on macOS, StatusNotifier or AppIndicator on Linux.
 #
 #   sh scripts/policy-check.sh
 #
-# Run from the repository root. Only tracked files are read.
+# Run from the repository root. Only tracked files are read, matched
+# case-insensitively as extended regexes.
 set -eu
 
-# One pattern per line, matched case-insensitively as extended regexes.
-patterns='access[ _-]*gate
+gate='access[ _-]*gate
 gate[ _-]*only
 access[ _-]*evaluator
 access[ _-]*enforced
@@ -25,19 +27,39 @@ open_gate
 build[ _-]*expir
 expiry[ _-]*(killswitch|patch)'
 
-# This script and the rule that names what it forbids.
+tray='shell_notifyicon
+notifyicondata
+nim_(add|modify|delete)
+nsstatusitem
+nsstatusbar
+statusitemwithlength
+appindicator
+statusnotifier
+traywindow
+start_tray
+trayconfig'
+
+# This script and the rules that name what it forbids.
 allowed=':!scripts/policy-check.sh
 :!AGENTS.md'
 
-found=0
-printf '%s\n' "$patterns" >"${TMPDIR:-/tmp}/ember-gate-patterns.$$"
-trap 'rm -f "${TMPDIR:-/tmp}/ember-gate-patterns.$$"' EXIT
-# shellcheck disable=SC2086
-if git grep -nIiE -f "${TMPDIR:-/tmp}/ember-gate-patterns.$$" -- . $(printf '%s\n' "$allowed"); then
-   found=1
-fi
-if [ "$found" -ne 0 ]; then
-   echo "::error::access gate code or text is back (see the lines above). Ember never touches Phoenix's early-access gate." >&2
+patterns=${TMPDIR:-/tmp}/ember-policy.$$
+trap 'rm -f "$patterns"' EXIT
+failed=0
+
+check() {
+   printf '%s\n' "$2" >"$patterns"
+   # shellcheck disable=SC2046
+   if git grep -nIiE -f "$patterns" -- . $(printf '%s\n' "$allowed"); then
+      echo "::error::$1" >&2
+      failed=1
+   fi
+}
+
+check "access gate code or text is back (lines above). Ember never touches Phoenix's early access screen or build expiry." "$gate"
+check "a tray or menu bar icon is back (lines above). Ember puts its actions in User Settings and shortcuts instead." "$tray"
+
+if [ "$failed" -ne 0 ]; then
    exit 1
 fi
-echo "no access gate code found"
+echo "policy check passed"

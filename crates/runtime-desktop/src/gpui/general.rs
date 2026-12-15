@@ -145,7 +145,7 @@ fn startup_card(b: &Builder) -> RawDiv {
          b.switch_row(
             "sunbird-start-minimized",
             "Start minimized on login",
-            Some("Open Discord in the system tray when Sunbird starts at Windows sign-in."),
+            Some("Open Discord minimized when Sunbird starts at Windows sign-in."),
             config.start_minimized,
             Action::SetStartupSetting(|config, on| config.start_minimized = on),
          ),

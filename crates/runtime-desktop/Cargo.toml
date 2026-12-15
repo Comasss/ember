@@ -1,6 +1,6 @@
 [package]
 name              = "phoenix-runtime-desktop"
-description       = "phoenix on Desktop Phoenix: GPUI settings and accessories, the HTTP transport hooks and the tray"
+description       = "phoenix on Desktop Phoenix: GPUI settings and accessories, the HTTP transport hooks and shortcuts"
 edition.workspace = true
 license.workspace = true
 version.workspace = true

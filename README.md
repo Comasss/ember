@@ -346,11 +346,11 @@ Most people only need the site above. To build Sunbird itself, start with the la
 | `crates/loader` | The library Discord loads (`libplm.so`, `phoenix.dll`, `libphoenix.so`, `libphoenix.dylib`). |
 | `crates/runtime` | The shared QuickJS plugin runtime and the `phoenix` API. |
 | `crates/runtime-mobile` | Android and iOS: the UI-op bridge, Settings pages, and UI patches. |
-| `crates/runtime-desktop` | Desktop: GPUI hooks, HTTP transport hooks, Sunbird pages in User Settings, and the tray. |
+| `crates/runtime-desktop` | Desktop: GPUI hooks, HTTP transport hooks, and Sunbird pages in User Settings. |
 | `crates/inject` | The Windows launcher (`sunbird-windows-x86_64.exe` and `sunbird-windows-aarch64.exe`). |
 | `crates/hook`, `crates/sigs`, `crates/sigscan` | Native hooking, build-independent binary locators, and the `sigscan` CLI. |
 | `crates/ui-mobile`, `crates/wire` | Mobile UI-op and bridge frame codecs. |
-| `crates/ui-desktop` | Desktop host primitives: clipboard, URLs, notifications, tray, and GPUI surface hooks. |
+| `crates/ui-desktop` | Desktop host primitives: clipboard, URLs, notifications, keyboard shortcuts, and GPUI surface hooks. |
 | `crates/patcher`, `crates/patcher-web` | The APK and IPA patcher CLI, and its wasm build for the site. |
 | `crates/stand-in*` | A fake gateway library for testing hooks without Discord. |
 | `docs/` | Phoenix schema generated from the documented mobile build. |

@@ -2,8 +2,9 @@
 //!
 //! Desktop Phoenix renders natively in Rust with GPUI rather than Android's
 //! serialized UI-op bridge (`phoenix-ui-mobile`). This crate owns the
-//! desktop-side UI interactions: clipboard, opening URLs, the system tray,
-//! native notifications, and the `DevTools` page served over localhost.
+//! desktop-side UI interactions: clipboard, opening URLs, native
+//! notifications, keyboard shortcuts, and the `DevTools` page served over
+//! localhost. It never adds an icon to the system tray or menu bar.
 //!
 //! Each OS implements `DesktopHost`; everything above it is shared here.
 
@@ -43,113 +44,11 @@ pub enum Error {
    Unsupported,
 }
 
-/// Configuration and runtime callbacks for the desktop system tray.
-pub struct TrayConfig {
+/// What the desktop host needs from the runtime.
+pub struct HostConfig {
    /// Starts the debug shell if it isn't running and returns the `DevTools`
    /// URL.
-   pub devtools_url:     Arc<dyn Fn() -> String + Send + Sync>,
-   pub plugins_dir:      PathBuf,
-   pub on_reload_all:    Option<Arc<dyn Fn() + Send + Sync>>,
-   pub on_check_updates: Option<Arc<dyn Fn() + Send + Sync>>,
-   /// Restarts Discord with every plugin off for one start.
-   pub on_safe_restart:  Option<Arc<dyn Fn() + Send + Sync>>,
-}
-
-/// What the tray menu offers, the same on every OS.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(
-   not(any(windows, target_os = "linux", target_os = "macos")),
-   allow(dead_code, reason = "no tray backend on this target")
-)]
-enum TrayAction {
-   OpenDevtools,
-   ReloadAll,
-   CheckUpdates,
-   CopyUrl,
-   OpenPlugins,
-   SafeRestart,
-}
-
-impl TrayAction {
-   /// The menu in order, `None` for a separator.
-   #[cfg_attr(
-      not(any(target_os = "linux", target_os = "macos", test)),
-      expect(
-         dead_code,
-         reason = "the Windows menu has its own labels with hotkey hints"
-      )
-   )]
-   const MENU: [Option<Self>; 9] = [
-      Some(Self::OpenDevtools),
-      None,
-      Some(Self::ReloadAll),
-      Some(Self::CheckUpdates),
-      None,
-      Some(Self::CopyUrl),
-      Some(Self::OpenPlugins),
-      None,
-      Some(Self::SafeRestart),
-   ];
-
-   #[cfg_attr(
-      not(any(target_os = "linux", target_os = "macos", test)),
-      expect(
-         dead_code,
-         reason = "the Windows menu has its own labels with hotkey hints"
-      )
-   )]
-   const fn label(self) -> &'static str {
-      match self {
-         Self::OpenDevtools => "Open DevTools",
-         Self::ReloadAll => "Reload All Plugins",
-         Self::CheckUpdates => "Check for Updates",
-         Self::CopyUrl => "Copy DevTools URL",
-         Self::OpenPlugins => "Open Plugins Folder",
-         Self::SafeRestart => "Restart Without Plugins",
-      }
-   }
-
-   #[cfg_attr(
-      not(any(windows, target_os = "linux", target_os = "macos")),
-      allow(dead_code, reason = "no tray backend on this target")
-   )]
-   fn run(self) {
-      let Some(config) = config() else {
-         return;
-      };
-      match self {
-         Self::OpenDevtools => open_devtools(),
-         Self::ReloadAll => {
-            if let Some(reload) = &config.on_reload_all {
-               reload();
-            }
-         },
-         Self::CheckUpdates => {
-            if let Some(check) = &config.on_check_updates {
-               check();
-            }
-         },
-         Self::SafeRestart => {
-            if let Some(restart) = config.on_safe_restart.clone() {
-               // Restarting exits the process, so it runs off the menu's
-               // thread.
-               std::thread::spawn(move || restart());
-            }
-         },
-         Self::CopyUrl => {
-            let url = (config.devtools_url)();
-            if copy(&url).is_ok() {
-               Os::notify("Sunbird", &format!("Copied {url}"));
-            }
-         },
-         Self::OpenPlugins => {
-            let _ = std::fs::create_dir_all(&config.plugins_dir);
-            if let Err(err) = Os::open(&config.plugins_dir.to_string_lossy()) {
-               log::warn!("tray: could not open the plugins folder: {err}");
-            }
-         },
-      }
-   }
+   pub devtools_url: Arc<dyn Fn() -> String + Send + Sync>,
 }
 
 /// What the OS's notifications can show beyond a title and body. Whatever is
@@ -189,7 +88,7 @@ pub struct Progress<'a> {
 pub enum Autostart {
    Disabled,
    Normal,
-   /// Start in the system tray on Windows.
+   /// Start with Discord's window minimized on Windows.
    Minimized,
 }
 
@@ -251,8 +150,8 @@ trait DesktopHost {
       false
    }
 
-   /// Starts the tray and hotkeys after [`config`] is set.
-   fn start_tray() {}
+   /// Starts Sunbird's keyboard shortcuts after [`config`] is set.
+   fn start_shortcuts() {}
 
    /// Shows a native warning box and waits until it is dismissed.
    fn alert(_title: &str, _body: &str) {}
@@ -291,16 +190,16 @@ struct Os;
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 impl DesktopHost for Os {}
 
-static CONFIG: OnceLock<TrayConfig> = OnceLock::new();
+static CONFIG: OnceLock<HostConfig> = OnceLock::new();
 
-fn config() -> Option<&'static TrayConfig> {
+fn config() -> Option<&'static HostConfig> {
    CONFIG.get()
 }
 
-/// Starts the desktop system tray icon, which opens `DevTools`.
-pub fn start_tray(config: TrayConfig) {
+/// Starts the desktop host: the `DevTools` shortcut and plugin shortcuts.
+pub fn start(config: HostConfig) {
    let _ = CONFIG.set(config);
-   Os::start_tray();
+   Os::start_shortcuts();
 }
 
 /// The `DevTools` shortcut as Sunbird's pages name it: Command on macOS, where
@@ -601,16 +500,6 @@ mod tests {
    fn rejects_unsafe_url_schemes() {
       assert!(open_url("file:///C:/Windows/notepad.exe").is_err());
       assert!(open_url("javascript:alert(1)").is_err());
-   }
-
-   #[test]
-   fn tray_menu_lists_every_action_once() {
-      let actions = TrayAction::MENU.iter().flatten().collect::<Vec<_>>();
-      assert_eq!(actions.len(), 6);
-      for (at, action) in actions.iter().enumerate() {
-         assert!(!actions[at + 1..].contains(action));
-         assert_ne!(action.label(), "");
-      }
    }
 
    #[test]
