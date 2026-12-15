@@ -2,6 +2,7 @@
 members  = [
   "crates/hook",
   "crates/inject",
+  "crates/installer",
   "crates/loader",
   "crates/plugin-harness",
   "crates/plugin-pack",
