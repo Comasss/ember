@@ -37,4 +37,41 @@ jobs:
         with:
           extra_nix_config: |
             system-features = nixos-test benchmark big-parallel kvm
-      - run: nix build .#checks.x86_64-linux.live-linux-x86_64 -L
+      # The VM run fails only when the VM does; its verdict says how the checks went.
+      - name: run the live test
+        run: nix build .#checks.x86_64-linux.live-linux-x86_64.run -L -o run
+      - name: keep the report and screenshot
+        if: always()
+        run: |
+          mkdir -p live-report
+          cp -L run/verdict run/report.txt run/screen.png live-report/ 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: live-linux-x86_64
+          path: live-report/
+          if-no-files-found: ignore
+          retention-days: 14
+      # Skipped drawing checks are reported as skipped, never as passed.
+      - name: verdict
+        run: |
+          verdict=$(cat run/verdict)
+          drawing=$(grep -c '^FAIL  drawing: ' run/report.txt || true)
+          {
+            echo "## Linux live test: $verdict"
+            if [ "$verdict" = skipped ]; then
+              echo
+              echo "Skipped $drawing drawing checks: Discord showed its access screen, since the"
+              echo "test account has no Phoenix access. The screenshot is in the live-linux-x86_64"
+              echo "artifact. Every other check passed."
+            fi
+            echo
+            echo '```'
+            grep -E '^(FAIL|note  [0-9]+ of|[0-9]+ failed)' run/report.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case $verdict in
+            passed) echo "every live check passed" ;;
+            skipped) echo "::warning title=Live test::$drawing drawing checks skipped: Discord showed its access screen" ;;
+            *) grep '^FAIL' run/report.txt; echo "::error title=Live test::the live test failed"; exit 1 ;;
+          esac

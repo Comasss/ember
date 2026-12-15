@@ -1,6 +1,12 @@
 # Starts the pinned Discord for Linux with Ember's loader in a VM, signed into the account of
 # plugin-harness's Discord (`plugin-harness serve`), and runs the harness's probe against it. The
 # VM has no network: Discord's own names resolve to a TLS proxy in front of the harness.
+#
+# The VM run (`.run`) records `verdict`, `report.txt` and, when a check failed, `screen.png`, and
+# only fails when the VM itself does. The check around it fails unless the verdict is passed or
+# skipped. Skipped means only drawing checks failed while Discord showed its access screen: the
+# harness's account has no Phoenix access, Ember never opens that screen, and none of the app is
+# drawn behind it. docs/live-test.md has the rest.
 {
   pkgs,
   harness,
@@ -62,8 +68,8 @@ let
   as = "sudo -u alice env ${
     lib.concatStringsSep " " (lib.mapAttrsToList (name: value: "${name}=${value}") session)
   }";
-in
-pkgs.testers.runNixOSTest {
+
+  run = pkgs.testers.runNixOSTest {
   name = "ember-live-linux-x86_64";
 
   nodes.machine = {
@@ -90,8 +96,10 @@ pkgs.testers.runNixOSTest {
     };
     environment.systemPackages = [
       pkgs.curl
+      pkgs.grim
       pkgs.libsecret
       pkgs.sway
+      pkgs.tesseract
       fhs
     ];
 
@@ -102,6 +110,10 @@ pkgs.testers.runNixOSTest {
   };
 
   testScript = ''
+    import os
+    import re
+
+    out = os.environ["out"]
 
     machine.wait_for_unit("multi-user.target")
     machine.succeed("systemd-run --unit=harness-discord ${plugin-harness} serve 127.0.0.1:8080")
@@ -138,11 +150,42 @@ pkgs.testers.runNixOSTest {
     machine.succeed("${as} sh -c 'discord-with-ember > /home/alice/discord.log 2>&1 &'")
 
     machine.succeed(f"{held} | grep -q 0")
-    print(
-        machine.succeed(
-            "${as} ${plugin-harness} live 127.0.0.1:4242 /home/alice/discord 127.0.0.1:8080 discord-with-ember ${plugins}/plugins/canary.wasm"
-            " || { grep -i -E 'phoenix (WARN|ERROR)|warn\\]' /home/alice/discord.log | cut -c1-300; false; }"
-        )
+    status, report = machine.execute(
+        "${as} ${plugin-harness} live 127.0.0.1:4242 /home/alice/discord 127.0.0.1:8080 discord-with-ember ${plugins}/plugins/canary.wasm"
     )
+    print(report)
+    verdict = "passed" if status == 0 else "failed"
+    if status != 0:
+        machine.succeed("${as} grim /home/alice/screen.png")
+        machine.copy_from_vm("/home/alice/screen.png", "")
+        # Discord's own words on its access screen, read off the screen. Text that only looks
+        # alike never makes the run pass: it can only turn drawing failures into skips.
+        seen = machine.succeed("${as} tesseract /home/alice/screen.png stdout 2>/dev/null || true")
+        words = " ".join(seen.split())
+        access_screen = re.search(r"available for your account", words, re.IGNORECASE) is not None
+        print(f"access screen on screen: {access_screen}")
+        print("screen text: " + words[:600])
+        # Exit 3: only drawing checks failed. Anything else stays a failure.
+        if status == 3 and access_screen:
+            verdict = "skipped"
+        print(machine.succeed("grep -i -E 'phoenix (WARN|ERROR)|warn\\]' /home/alice/discord.log | cut -c1-300 || true"))
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "verdict"), "w") as file:
+        file.write(verdict + "\n")
+    with open(os.path.join(out, "report.txt"), "w") as file:
+        file.write(report)
+    print(f"verdict: {verdict}")
   '';
-}
+};
+in
+pkgs.runCommand "ember-live-linux-x86_64-verdict" { passthru = { inherit run; }; } ''
+  cat ${run}/report.txt
+  verdict=$(cat ${run}/verdict)
+  case $verdict in
+    passed) ;;
+    skipped) echo "SKIPPED: the drawing checks, since Discord showed its access screen (${run}/screen.png)" ;;
+    *) echo "FAILED: see ${run}/report.txt and ${run}/screen.png"; exit 1 ;;
+  esac
+  mkdir $out
+  echo "$verdict" > $out/verdict
+''
