@@ -59,12 +59,17 @@ pub enum Error {
 pub struct Report {
    /// What must hold before a build is pinned.
    pub failures: Vec<String>,
+   /// Things Discord never drew. They fail like [`Report::failures`], but the
+   /// live test reports them as skipped when Discord showed its access screen
+   /// instead of the app, since nothing of the app is drawn then.
+   pub drawing:  Vec<String>,
    pub notes:    Vec<String>,
 }
 
 impl Report {
    pub fn take(&mut self, other: Self) {
       self.failures.extend(other.failures);
+      self.drawing.extend(other.drawing);
       self.notes.extend(other.notes);
    }
 }
@@ -399,7 +404,7 @@ pub fn check_canary(
    }
 
    if !missing.is_empty() {
-      report.failures.push(format!(
+      report.drawing.push(format!(
          "missing draws for {}, keep a text message and its header visible",
          missing.join(", ")
       ));
@@ -413,7 +418,7 @@ pub fn check_canary(
          } else if said.iter().any(|line| *line == format!("got {name}"))
             && (ALWAYS_SLOTS.contains(&(slot, name)) || in_channel)
          {
-            report.failures.push(format!(
+            report.drawing.push(format!(
                "slot {name} was accepted by mount() but Discord never drew it"
             ));
          }
@@ -544,7 +549,7 @@ pub fn placed(shell: &str, token: &str, log: &str) -> Result<Report, Error> {
          .find(|path| !path.iter().any(|id| id == anchor))
       {
          _ if paths.is_empty() => {
-            report.failures.push(format!(
+            report.drawing.push(format!(
                "{hook}: Discord laid out none of the {slot} buttons, which go in {anchor}"
             ));
          },

@@ -21,7 +21,10 @@
 //! exits 1 when one of them does not hold.
 //! With `canary <canary.wasm>` it installs the built `plugins/canary` for a
 //! moment and checks the message decorations. Keep a channel with a text
-//! message and its header on screen.
+//! message and its header on screen. Both are safe on a real account: they
+//! only read, and the canary's only grant is the gateway. `buttons` is not,
+//! since its presses act as the account. A run where only drawing checks fail
+//! exits 3 (`docs/live-test.md`).
 
 use std::{
    collections::BTreeMap,
@@ -152,7 +155,9 @@ fn live(shell: &str, probe: &Probe) -> misstep::Result<ExitCode> {
    Ok(tell(&report))
 }
 
-/// Prints `report`, and whether nothing in it failed.
+/// Prints `report`. Exits 0 when nothing in it failed, 3 when only drawing
+/// checks did (which `nix/live.nix` skips when Discord showed its access
+/// screen), and 1 otherwise.
 fn tell(report: &Report) -> ExitCode {
    for note in &report.notes {
       println!("note  {note}");
@@ -160,13 +165,25 @@ fn tell(report: &Report) -> ExitCode {
    for failure in &report.failures {
       println!("FAIL  {failure}");
    }
-   println!("{} failed", report.failures.len());
-   if report.failures.is_empty() {
+   for failure in &report.drawing {
+      println!("FAIL  drawing: {failure}");
+   }
+   println!(
+      "{} failed, {} of them drawing checks",
+      report.failures.len() + report.drawing.len(),
+      report.drawing.len()
+   );
+   if !report.failures.is_empty() {
+      ExitCode::FAILURE
+   } else if report.drawing.is_empty() {
       ExitCode::SUCCESS
    } else {
-      ExitCode::FAILURE
+      ExitCode::from(DRAWING_ONLY)
    }
 }
+
+/// The exit code when only drawing checks failed.
+const DRAWING_ONLY: u8 = 3;
 
 /// Starts each plugin in `plugins` in a child process and counts how they end.
 fn every(args: &[String], plugins: &Path, host: &str) -> misstep::Result<ExitCode> {
