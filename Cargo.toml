@@ -35,7 +35,6 @@ iced-x86                = { default-features = false, features = [
   "intel",
   "std"
 ], version = "1.22" }
-jni-sys                 = "0.4"
 libc                    = "0.2"
 log                     = "0.4"
 memchr                  = "2"
@@ -47,7 +46,6 @@ phoenix-runtime-desktop = { path = "crates/runtime-desktop" }
 phoenix-sigs            = { path = "crates/sigs" }
 phoenix-themes          = { path = "crates/themes" }
 phoenix-ui-desktop      = { path = "crates/ui-desktop" }
-phoenix-wire            = { path = "crates/wire" }
 pound                   = "0.6.2"
 proc-macro2             = "1"
 quote                   = "1"
@@ -72,7 +70,6 @@ wasmtime                = { default-features = false, features = [
 wasmparser              = { default-features = false, features = [ "component-model", "std" ], version = "0.264" }
 wit-component           = "0.264"
 wit-parser              = "0.263"
-zip                     = { default-features = false, version = "9" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
