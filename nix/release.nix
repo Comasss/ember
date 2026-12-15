@@ -180,34 +180,15 @@ let
     ''}
   '';
 
-  # web/discord.json's `loaders`, unpacked like scripts/old-loaders.sh does from each release's
-  # site.tar.gz, whose sha256 the map pins.
+  # web/discord.json's `loaders`. Their loaders stay on the releases that shipped them, which only
+  # the GitHub release workflow fetches (scripts/old-loaders.sh), so this build serves none.
   loaders =
     let
-      releases = lib.groupBy (entry: entry.release) (
-        lib.attrValues ((lib.importJSON ../web/discord.json).loaders or { })
-      );
-      unpack =
-        release: entries:
-        let
-          archive = pkgs.fetchurl {
-            url = "https://github.com/sunbird-tools/sunbird/releases/download/${release}/site.tar.gz";
-            inherit (lib.head entries) sha256;
-          };
-        in
-        assert lib.assertMsg (lib.all (
-          entry: entry.sha256 == (lib.head entries).sha256
-        ) entries) "web/discord.json maps ${release} with more than one sha256";
-        ''
-          mkdir -p work/${release} $out/${release}
-          tar xzf ${archive} -C work/${release} --wildcards version.json \
-            'plugins/libphoenix-linux-*.so' 'plugins/libphoenix-macos-*.dylib' 'plugins/phoenix-windows-*.dll'
-          cp work/${release}/plugins/* work/${release}/version.json $out/${release}/
-        '';
+      mapped = (lib.importJSON ../web/discord.json).loaders or { };
     in
-    pkgs.runCommand "ember-old-loaders" { } (
-      "mkdir $out\n" + lib.concatStrings (lib.mapAttrsToList unpack releases)
-    );
+    assert lib.assertMsg (mapped == { })
+      "web/discord.json maps old loaders, which only .github/workflows/release.yml can serve";
+    null;
 
   site = packages.plugins.override { inherit natives loaders; };
 in

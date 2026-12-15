@@ -1,14 +1,13 @@
 // Bundles plugins/*/src/index.ts into web/plugins/<name>.js (esbuild IIFE, es2023, opened by the `// @` lines
 // written from plugins/<name>/manifest.ts), builds the Rust plugins into web/plugins/<name>.wasm, and lists
-// both in web/plugins/index.json for the site.
+// both in web/plugins/index.json.
 // usage: node web/tools/bundle-plugins.ts   (esbuild on PATH, or ESBUILD=path/to/esbuild)
+//        node web/tools/bundle-plugins.ts --packed <manifests.jsonl>   with the .wasm already in web/plugins
 //        node web/tools/bundle-plugins.ts --out <dir> [name...]   bundles only, unlisted ones too, for dev builds
-// The bundles are not committed: CI runs this for the `site` release that sunbird-tools/site deploys.
-// It also writes web/version.json, what the site ships, for the runtime's update check (crates/runtime/src/update.rs):
-// the loader's baked version and the CRC-32 of each loader, desktop launcher and plugin bundle.
-// The native artifacts next to them come from `nu scripts/site.nu web`, which CI also runs:
-//   libphoenix-{arm64,armv7}.so and libshadowhook_nothing-{arm64,armv7}.so. The site job adds
-//   libphoenix-ios.dylib from the macOS ios workflow.
+// The bundles are not committed: .github/workflows/release.yml runs this for every release.
+// With the desktop loaders in web/plugins it also writes web/version.json, which each release carries for the
+// update check (crates/runtime/src/update.rs and the launchers): the loaders' baked version and the CRC-32 of
+// each loader, desktop launcher and plugin bundle.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -34,10 +33,10 @@ interface Packed {
 }
 
 // web/discord.json's `loaders`, a Discord build that this Ember no longer runs on mapped to the last release
-// that did (and the sha256 of its site.tar.gz, for nix/release.nix to fetch), as version.json's `discord_loaders`: the build's release, that release's loader version, and the CRC-32
-// of each desktop loader in it by platform (`linux-x86_64`, `macos-arm64`, `windows-x86_64`). The loaders come from
-// the release's site.tar.gz, which scripts/old-loaders.sh unpacks into web/loaders/<release>/ for the site to serve
-// at loaders/<release>/<file>, and each must match the CRC-32 that release's own version.json listed.
+// that did, as version.json's `discord_loaders`: the build's release, that release's loader version, and the CRC-32
+// of each desktop loader in it by platform (`linux-x86_64`, `macos-arm64`, `windows-x86_64`). The launchers fetch
+// those loaders from that release's own assets. scripts/old-loaders.sh downloads them into web/loaders/<release>/
+// for this check, and each must match the CRC-32 that release's own version.json listed.
 interface DiscordLoader {
   release: string;
   version: string;
@@ -48,7 +47,7 @@ const discordLoaders = (): Record<string, DiscordLoader> => {
   const builds: {
     desktop?: Record<string, string>;
     distros?: Record<string, { version: string; previous?: { version: string } }>;
-    loaders?: Record<string, { release: string; sha256: string }>;
+    loaders?: Record<string, { release: string }>;
   } = JSON.parse(readFileSync(`${web}discord.json`, 'utf8'));
   // A platform still pinned to a mapped build runs this release's loader on it, so its loader stays out.
   const tested = (platform: string, build: string) => {
@@ -135,24 +134,19 @@ for (const line of manifests.split('\n').filter(Boolean)) {
 index.sort((a, b) => a.name.localeCompare(b.name));
 if (dev) process.exit(0);
 writeFileSync(`${out}index.json`, JSON.stringify(index, null, 2) + '\n');
-// crates/runtime/src/update.rs marks the version as `phoenix-version:<version>;`. An older loader has none: `0`
-// is older than every build, so nobody is told to update to it.
-// Without the Android loader (a desktop-only build, `scripts/dev.ps1 -Desktop`) there is no version to ship.
-const so = `${out}libphoenix-android-arm64.so`;
-if (existsSync(so)) {
-  const loader = readFileSync(so, 'latin1').match(/phoenix-version:([\w.-]+);/)?.[1] ?? '0';
-  // Loaders up to 0.6.0 cap downloads at 8 MiB and fetch these names, so they get the 0.5.1 release's
-  // stepping stone, which fetches the full loader under its new name. They also want this version's marker.
-  for (const name of ['libphoenix-arm64.so', 'libphoenix-armv7.so']) {
-    const path = `${out}${name}`;
-    if (!existsSync(path)) continue;
-    const bytes = readFileSync(path);
-    const slot = bytes.indexOf(`phoenix-version:${'#'.repeat(47)};`);
-    if (slot < 0) throw new Error(`${name} has no marker slot`);
-    bytes.fill(0, slot, slot + 64);
-    bytes.write(`phoenix-version:${loader};`, slot, 'latin1');
-    writeFileSync(path, bytes);
-  }
+// crates/runtime/src/update.rs marks the version as `phoenix-version:<version>;`. Every loader of a release is
+// built from one commit, so they must all carry the same one. Without loaders (a plugin-only run) there is no
+// version to ship.
+const loaders = readdirSync(out)
+  .filter((name) => /^(libphoenix-(linux|macos)-.*\.(so|dylib)|phoenix-windows-.*\.dll)$/.test(name))
+  .sort();
+if (loaders.length > 0) {
+  const marked = new Set(
+    loaders.map((name) => readFileSync(`${out}${name}`, 'latin1').match(/phoenix-version:([\w.-]+);/)?.[1] ?? '0'),
+  );
+  if (marked.size !== 1) throw new Error(`the loaders carry different versions: ${[...marked].join(', ')}`);
+  const [loader] = marked;
+  if (loader === '0') throw new Error('the loaders carry no phoenix-version marker');
   // Installed loaders refuse a download over `fetch::LIMIT`, so a larger loader never reaches them.
   const limit = Number(
     readFileSync(fileURLToPath(new URL('../../crates/runtime/src/fetch.rs', import.meta.url)), 'utf8').match(
@@ -160,9 +154,6 @@ if (existsSync(so)) {
     )?.[1] ?? NaN,
   ) * 2 ** 20;
   if (!(limit > 0)) throw new Error('no LIMIT in crates/runtime/src/fetch.rs');
-  const loaders = readdirSync(out)
-    .filter((name) => /^(libphoenix-.*\.(so|dylib)|phoenix-.*\.dll)$/.test(name))
-    .sort();
   for (const name of loaders) {
     const size = statSync(`${out}${name}`).size;
     if (size > limit) throw new Error(`${name} is ${size} bytes, over the ${limit} byte download limit`);
@@ -189,6 +180,6 @@ if (existsSync(so)) {
       + '\n',
   );
 } else {
-  console.log('no libphoenix-android-arm64.so, leaving web/version.json as it is');
+  console.log('no desktop loaders in web/plugins, leaving web/version.json as it is');
 }
 console.log(`bundled ${index.map((p) => p.name).join(', ')}`);

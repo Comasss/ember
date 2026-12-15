@@ -1396,7 +1396,7 @@ mod windows {
          if auto
             && !self_updated
             && let Some(expected) = listed_crc(&manifest, LAUNCHER_ASSET)
-            && self_update(&root, &launcher, expected).unwrap_or(false)
+            && self_update(&site, &launcher, expected).unwrap_or(false)
          {
             return Ok(false);
          }
@@ -1468,15 +1468,15 @@ mod windows {
       fs::read(dll).is_ok_and(|bytes| bytes.windows(MARK.len()).any(|window| window == MARK))
    }
 
-   /// Replaces `launcher` with the latest stable release's when its CRC-32 is
-   /// not `expected`, and starts the new one with this one's arguments. True
-   /// once it runs.
+   /// Replaces `launcher` with the one beside `site`'s `version.json` when its
+   /// CRC-32 is not `expected`, and starts the new one with this one's
+   /// arguments. True once it runs.
    fn self_update(site: &str, launcher: &Path, expected: u32) -> misstep::Result<bool> {
       if crc32fast::hash(&fs::read(launcher)?) == expected {
          return Ok(false);
       }
       let fresh = launcher.with_file_name(format!("ember.exe.{}.new", std::process::id()));
-      let url = format!("{site}/latest/download/{LAUNCHER_ASSET}");
+      let url = format!("{site}/{LAUNCHER_ASSET}");
       let installed = crate::http::download(&url, &fresh, Duration::from_secs(60)).and_then(|()| {
          if !is_launcher(&fs::read(&fresh)?, expected) {
             misstep::bail!("the downloaded ember.exe is not the one version.json lists");

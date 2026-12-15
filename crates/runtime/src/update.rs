@@ -50,9 +50,6 @@ pub const ASSETS: &str = "https://github.com/Comasss/ember/releases/latest/downl
 /// release, which every push to the `prerelease` branch replaces.
 pub const PRERELEASE_ASSETS: &str =
    "https://github.com/Comasss/ember/releases/download/prerelease/";
-/// The released Windows launchers, which only the latest stable release
-/// carries.
-pub const RELEASES: &str = ASSETS;
 /// `web/discord.json` on main, which stable reads when its release has no
 /// `discord.json` ([`discord_builds`]).
 pub const DISCORD_BUILDS: &str =
@@ -871,14 +868,6 @@ pub fn launcher_crcs() -> BTreeMap<String, u32> {
 /// version marker (the desktop launchers).
 pub fn download_verified(asset: &str, magic: &[u8], expected_crc: u32) -> Result<Vec<u8>, String> {
    let bytes = fetch_asset(asset)?;
-   verify_asset(asset, magic, expected_crc, &bytes)?;
-   Ok(bytes)
-}
-
-/// [`download_verified`] from the latest stable release, whatever the channel.
-pub fn download_released(asset: &str, magic: &[u8], expected_crc: u32) -> Result<Vec<u8>, String> {
-   let bytes = crate::fetch::get(&format!("{RELEASES}{asset}"))
-      .map_err(|err| format!("download {asset}: {err}"))?;
    verify_asset(asset, magic, expected_crc, &bytes)?;
    Ok(bytes)
 }

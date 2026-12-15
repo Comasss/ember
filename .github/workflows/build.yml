@@ -1,11 +1,19 @@
 name: build
 # Builds the loader, the Windows launcher and sigscan for every desktop target,
 # and runs the host tests that need no Discord binary. Arm targets are
-# cross-built from x86-64 hosts.
+# cross-built from x86-64 hosts. release.yml calls it for the files it
+# publishes, so the prerelease branch and release tags build there instead.
 on:
   push:
+    branches-ignore: [prerelease]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      prerelease:
+        description: The run number a prerelease build carries in its version, or empty.
+        type: string
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -14,6 +22,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # crates/runtime/build.rs appends `-pre.<run>` to the version when set.
+  EMBER_PRERELEASE: ${{ inputs.prerelease }}
 jobs:
   desktop:
     name: ${{ matrix.name }}
@@ -73,7 +83,7 @@ jobs:
       - name: build
         shell: bash
         run: cargo build --locked --release --target ${{ matrix.target }} ${{ matrix.packages }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ember-${{ matrix.name }}
           if-no-files-found: ignore
@@ -96,7 +106,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo test --locked -p phoenix-wire -p phoenix-ui-desktop -p phoenix-themes -p phoenix-hook -p phoenix-sigs -p phoenix-runtime-desktop
+      - run: cargo test --locked --no-fail-fast -p phoenix-wire -p phoenix-ui-desktop -p phoenix-themes -p phoenix-hook -p phoenix-sigs -p phoenix-runtime-desktop
 
   # Every Rust plugin, built and packed as a component the way the release does it.
   plugins:
@@ -116,14 +126,25 @@ jobs:
             .
             plugins
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: sudo apt-get update && sudo apt-get install -y binaryen
+      # plugin-pack's wasm-opt flags need a newer binaryen than Ubuntu ships.
+      - name: binaryen
+        env:
+          VERSION: version_133
+          SHA256: 2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489
+        run: |
+          archive=binaryen-$VERSION-x86_64-linux.tar.gz
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/WebAssembly/binaryen/releases/download/$VERSION/$archive"
+          echo "$SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/binaryen-$VERSION/bin" >> "$GITHUB_PATH"
       - name: pack
         shell: bash
         run: |
           manifests=(plugins/*/Cargo.toml)
           cargo run --locked --release -p plugin-pack -- "${manifests[@]%/Cargo.toml}" \
             --out plugins-wasm > manifests.jsonl
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ember-plugins
           retention-days: 7
