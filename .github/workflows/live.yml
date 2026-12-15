@@ -6,7 +6,7 @@ name: live
 # they run only where those exist.
 on:
   push:
-    branches: [main, prerelease, "phase*/**"]
+    branches: [main, prerelease]
   pull_request:
   workflow_dispatch:
 permissions:
