@@ -40,16 +40,6 @@ lib.fix (self: {
     };
   };
 
-  ios-loader = apple.loader "ios" {
-    name = "ios-loader";
-    clippy = true;
-  };
-
-  ios-sim-loader = apple.loader "simulator" {
-    name = "ios-sim-loader";
-    profile = "dev-fast";
-  };
-
   macos = apple.check {
     name = "macos";
     os = "macos";

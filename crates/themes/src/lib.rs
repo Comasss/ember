@@ -1,7 +1,7 @@
 //! Shared Sunbird theme parser, semantic token mapper, and persistence layer.
 //!
-//! Platform-agnostic core consumed by desktop (`ManaTheme` semantic engine),
-//! mobile, and the theme catalog / Settings UI.
+//! Platform-agnostic core consumed by desktop (`ManaTheme` semantic engine)
+//! and the theme catalog / Settings UI.
 
 pub mod aliases;
 pub mod color;
@@ -9,7 +9,6 @@ pub mod css;
 pub mod elements;
 pub mod import;
 pub mod manifest;
-pub mod mobile;
 pub mod params;
 mod read;
 pub mod spec;

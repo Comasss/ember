@@ -59,34 +59,6 @@ let
       }
     );
 
-  android = lib.mapAttrs' (
-    abi:
-    { target, clangTarget }:
-    let
-      env = lib.toUpper (builtins.replaceStrings [ "-" ] [ "_" ] target);
-      dir = "target/${target}/release";
-    in
-    lib.nameValuePair "android-${abi}" (
-      release cargo.craneNightly
-        (
-          cargo.common
-          // cargo.ndk target clangTarget
-          // {
-            pname = "sunbird-android-${abi}";
-            cargoExtraArgs = "--locked --target ${target} -p phoenix-loader";
-            # `cargo ndk --link-builtins`.
-            preConfigure = ''
-              export CARGO_TARGET_${env}_RUSTFLAGS="-C link-arg=$(${cargo.ndkBin}/${clangTarget}28-clang --rtlib=compiler-rt -print-libgcc-file-name)"
-            '';
-          }
-        )
-        ''
-          install -Dm644 ${dir}/libphoenix.so $out/libphoenix-android-${abi}.so
-          install -Dm644 ${dir}/libshadowhook_nothing.so $out/libshadowhook_nothing-${abi}.so
-        ''
-    )
-  ) cargo.androidTargets;
-
   windows =
     arch:
     let
@@ -172,8 +144,7 @@ let
     };
 
   parts =
-    android
-    // {
+    {
       windows-x86_64 = windows "x86_64";
       windows-aarch64 = windows "aarch64";
       linux-x86_64 = linux "x86_64";
@@ -182,15 +153,6 @@ let
     // lib.optionalAttrs (!local) {
       macos-arm64 = appleLoader "macos-arm64";
       macos-x86_64 = appleLoader "macos-x86_64";
-      ios = appleLoader "ios";
-    };
-
-  # Loaders up to 0.6.0 fetch these names, and get 0.5.1's stepping stone to the current loader.
-  steppingStone =
-    abi: hash:
-    pkgs.fetchurl {
-      url = "https://github.com/sunbird-tools/sunbird/releases/download/v0.5.1/libphoenix-${abi}.so";
-      inherit hash;
     };
 
   committed = lib.fileset.toSource {
@@ -206,15 +168,12 @@ let
     mkdir $out
     cp ${committed}/scripts/* $out/
     ${lib.concatMapStrings (part: "cp ${part}/* $out/\n") (
-      lib.attrValues (lib.filterAttrs (name: _: !lib.hasPrefix "macos" name && name != "ios") parts)
+      lib.attrValues (lib.filterAttrs (name: _: !lib.hasPrefix "macos" name) parts)
     )}
     ${lib.optionalString (!local) ''
       cp ${parts.macos-arm64}/lib/libphoenix.dylib $out/libphoenix-macos-arm64.dylib
       cp ${parts.macos-x86_64}/lib/libphoenix.dylib $out/libphoenix-macos-x86_64.dylib
-      cp ${parts.ios}/lib/libphoenix.dylib $out/libphoenix-ios.dylib
     ''}
-    cp ${steppingStone "arm64" "sha256-TxA8qdo2Pi9UBBC5XmIkVXLMLfEqH4GBrVcTxf/c8Ck="} $out/libphoenix-arm64.so
-    cp ${steppingStone "armv7" "sha256-zF87o8oHdmEAGUA32FpBUT0opbu7eVZHQxnFOYh6fZg="} $out/libphoenix-armv7.so
     ${lib.optionalString prerelease ''
       # The Windows launcher updates itself only from the latest release, which is always stable.
       rm $out/sunbird-windows-*.exe

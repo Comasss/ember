@@ -27,8 +27,6 @@
 //! - `match <new> <old check> [new check]`: where each function a locator found
 //!   sits on another build, from what both builds' functions load and call
 //!   (`matcher.rs`).
-//! - `colors`: a mobile library's color tables for `scripts/mobile-colors.py`.
-//!   Its last line says whether the slot list Sunbird ships fits them.
 //!
 //! Addresses are hex at the file's preferred base. One below the base is an
 //! RVA. Every address printed carries its RVA too, for a live process's base.
@@ -81,20 +79,12 @@ use phoenix_sigs::{
       Index,
       Isa,
    },
-   ios,
    locate::{
       self,
-      Family,
       LOCATORS,
-      mobile_theme::{
-         self,
-         ColorTables,
-         SLOT,
-      },
    },
    registry::GatewayRegistry,
 };
-use phoenix_themes::mobile::SlotMap;
 use pound::Parse;
 
 /// Finds the code Sunbird hooks in a Discord binary.
@@ -104,7 +94,7 @@ use pound::Parse;
 #[derive(Parse)]
 #[pound(name = "sigscan")]
 struct Cli {
-   /// a Discord library or executable, or an iOS Hermes bundle
+   /// a Discord library or executable
    binary:  PathBuf,
    #[pound(subcommand)]
    command: Option<Command>,
@@ -166,8 +156,6 @@ enum Command {
       old_check: PathBuf,
       new_check: Option<PathBuf>,
    },
-   /// print a mobile library's color tables
-   Colors,
 }
 
 /// A hex address, either at the file's preferred base or an RVA below it.
@@ -226,9 +214,6 @@ fn scan(cli: Cli) -> misstep::Result<()> {
 
    let path = cli.binary.display().to_string();
    let data = fs::read(&cli.binary).with_context(|| format!("reading {path}"))?;
-   if data.starts_with(&ios::HERMES_MAGIC) {
-      return hermes(&data, cli.command.as_ref());
-   }
    let parsed = BinaryFile::parse(&path, &data)?;
    let image = parsed.image();
    let base = image.pdata.map_or(0, |pdata| pdata.image_base);
@@ -292,7 +277,6 @@ fn scan(cli: Cli) -> misstep::Result<()> {
          old_check,
          new_check,
       } => match_builds(&index(), &new, &old_check, new_check.as_deref()),
-      Command::Colors => colors(&index()),
       Command::Strings { text } => tools.strings(&text),
       Command::Scan { pattern } => tools.scan(&pattern.join(" ")),
       Command::Refs { addr, end } => {
@@ -312,23 +296,6 @@ fn scan(cli: Cli) -> misstep::Result<()> {
          Ok(())
       },
    }
-}
-
-fn hermes(data: &[u8], command: Option<&Command>) -> misstep::Result<()> {
-   if let Some(Command::Check { only, .. }) = command
-      && only.iter().any(|name| name != "switch entrypoint")
-   {
-      return Err(misstep::Report::msg(
-         "Hermes only supports switch entrypoint",
-      ));
-   }
-
-   let switch = ios::switch_entrypoint(data).map_err(misstep::Report::msg)?;
-   println!(
-      "ok    {:<20} {:#x}",
-      "switch entrypoint", switch.default_config
-   );
-   Ok(())
 }
 
 const fn isa_of(image: &Image<'_>, machine: Machine) -> Isa {
@@ -455,8 +422,8 @@ fn explain(ix: &Index<'_>, addr: usize, base: usize) {
    }
 }
 
-/// A crate path only the desktop clients carry, which tells arm64 Desktop
-/// Phoenix from the arm64 mobile clients.
+/// A crate path only the desktop clients carry, which tells an arm64 Desktop
+/// Phoenix binary from other arm64 code.
 const DESKTOP_MARKER: &[u8] = b"discord_desktop_chat::";
 
 /// Locators of one `check`, each on its own thread, printed in the order they
@@ -480,7 +447,6 @@ impl<'scope> Checks<'scope, '_> {
 fn check(
    image: &Image<'_>,
    ix: &Index<'_>,
-   family: Family,
    machine: Machine,
    macho: bool,
    only: &[String],
@@ -817,30 +783,9 @@ fn check(
                });
             }
          },
-         Machine::Aarch64 if macho => {
-            checks.report("guest bridge", || {
-               ios::bridge(image).map(|bridge| {
-                  format!(
-                     "{:#x}, vtable {:#x}, dispatch at +{:#x}, host vtable {:#x}",
-                     bridge.call, bridge.vtable, bridge.dispatch, bridge.host_vtable
-                  )
-               })
-            });
-            let names = ["Networking.request", "@http", "headers"];
-            checks.report("host names", move || {
-               match ios::host_names(image, &names)[..] {
-                  [Some(request), Some(http), Some(headers)] => {
-                     Ok(format!(
-                        "request {request}, @http {http}, headers {headers}"
-                     ))
-                  },
-                  ref numbers => Err(format!("{names:?} read as {numbers:?}")),
-               }
-            });
-         },
          Machine::Aarch64 | Machine::Arm => {},
       }
-      if family == Family::Desktop && !macho && image.pdata.is_none() {
+      if !macho && image.pdata.is_none() {
          checks.report("wayland frame", || {
             locate::wayland_frame(ix).map(|found| format!("{found:x?}"))
          });
@@ -848,16 +793,8 @@ fn check(
             locate::linux_primary_display(ix).map(|found| format!("{found:x?}"))
          });
       }
-      for locator in LOCATORS
-         .iter()
-         .filter(|locator| locator.families.contains(&family))
-      {
+      for locator in LOCATORS {
          checks.report(locator.name, || (locator.run)(ix));
-      }
-      if family == Family::Mobile {
-         checks.report("color slot list", || {
-            mobile_theme::color_tables(ix).and_then(|found| fits(ix, &found))
-         });
       }
       for selected in only {
          if !checks.pending.iter().any(|(name, _)| selected == name) {
@@ -909,18 +846,15 @@ fn check_build(
 ) -> misstep::Result<()> {
    let image = parsed.image();
    let machine = parsed.machine();
-   let family = if machine == Machine::X86_64
-      || machine == Machine::Aarch64 && !image.find_data(DESKTOP_MARKER).is_empty()
-   {
-      Family::Desktop
-   } else {
-      Family::Mobile
-   };
+   let desktop = machine == Machine::X86_64
+      || machine == Machine::Aarch64 && !image.find_data(DESKTOP_MARKER).is_empty();
+   if !desktop {
+      return Err(misstep::Report::msg("not a Desktop Phoenix binary"));
+   }
    let ix = Index::new(image, isa_of(image, machine));
    check(
       image,
       &ix,
-      family,
       machine,
       matches!(parsed, BinaryFile::MachO(_)),
       only,
@@ -945,56 +879,6 @@ fn beside(out: &Path, suffix: &str) -> PathBuf {
 fn events(image: &Image<'_>, out: &mut impl Write) -> misstep::Result<()> {
    for (_, entry) in GatewayRegistry::locate(image)?.iter() {
       writeln!(out, "{}", entry.name)?;
-   }
-   Ok(())
-}
-
-/// Whether the slot list Sunbird ships fits `found`, judged by the check the
-/// runtime makes before it themes anything.
-fn fits(ix: &Index<'_>, found: &ColorTables) -> Found<String> {
-   let stock = found
-      .stock(ix.image)
-      .ok_or("a color table is outside the image")?;
-   SlotMap::validate(
-      found.size / SLOT,
-      &found.names,
-      stock.each_ref().map(Vec::as_slice),
-   )
-   .map(|map| {
-      format!(
-         "{} slots fit, {} recolored",
-         map.len(),
-         map.recolored().len()
-      )
-   })
-   .map_err(|err| err.to_string())
-}
-
-/// Prints `slots <count>`, `name <name> <slot>` for every slot the binary
-/// names, and `slot <base> <slot> <r> <g> <b> <a>` for every slot of each base
-/// table. Channels are their `f32` bits in hex, so the reader rounds them
-/// itself.
-///
-/// Last comes `fits yes <detail>` or `fits no <why>`, the verdict of `check`'s
-/// `color slot list` row.
-fn colors(ix: &Index<'_>) -> misstep::Result<()> {
-   let found = mobile_theme::color_tables(ix).map_err(misstep::Report::msg)?;
-   println!("slots {}", found.size / SLOT);
-   for (name, offset) in &found.names {
-      println!("name {name} {}", offset / SLOT);
-   }
-   let stock = found
-      .stock(ix.image)
-      .context("a color table is outside the image")?;
-   for (base, table) in stock.iter().enumerate() {
-      for (slot, rgba) in table.iter().enumerate() {
-         let [r, g, b, a] = rgba.map(f32::to_bits);
-         println!("slot {base} {slot} {r:08x} {g:08x} {b:08x} {a:08x}");
-      }
-   }
-   match fits(ix, &found) {
-      Ok(detail) => println!("fits yes {detail}"),
-      Err(why) => println!("fits no {why}"),
    }
    Ok(())
 }

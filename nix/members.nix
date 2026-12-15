@@ -19,17 +19,7 @@ let
   dependencies =
     os: manifest:
     let
-      mobile = os == "android" || os == "ios";
-      excluded = [
-        (
-          if mobile then
-            ''cfg(any(windows, target_os = "macos", target_os = "linux"))''
-          else
-            ''cfg(any(target_os = "android", target_os = "ios"))''
-        )
-      ]
-      ++ lib.optional (os != "android") ''cfg(target_os = "android")'';
-      tables = builtins.removeAttrs (manifest.target or { }) excluded;
+      tables = manifest.target or { };
       names = lib.mapAttrsToList (name: dep: dep.package or name);
       direct =
         table:

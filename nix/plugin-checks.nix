@@ -7,12 +7,10 @@
   pins,
   standIn,
   desktopBuilds,
-  androidLocators,
 }:
 
 let
   inherit (pkgs) lib;
-  android = androidLocators.locators-android-arm64_v8a;
 
   # Starts every in-tree plugin as `host` on each Discord build a locators check left the events of.
   pluginsOn =
@@ -55,10 +53,8 @@ let
         touch "$out"
       '';
 
-  scenarioChecks = [
-    (runScenarios "android" (toString pins.android.versionCode) android)
-  ]
-  ++ lib.mapAttrsToList (runScenarios "linux") desktopBuilds.linux-x86_64
+  scenarioChecks =
+    lib.mapAttrsToList (runScenarios "linux") desktopBuilds.linux-x86_64
   ++ lib.mapAttrsToList (runScenarios "macos") desktopBuilds.macos-aarch64
   ++ lib.mapAttrsToList (runScenarios "windows") desktopBuilds.windows-x86_64;
 
@@ -88,8 +84,6 @@ let
 in
 pluginChecks
 // {
-  plugins-android = pluginsOn "android" "android" android;
-
   # Each plugin's own tests, crates/plugin-harness/tests/plugins/<name>.rs, as every client on
   # its pinned build and on the build before it.
   plugin-tests = pkgs.runCommand "sunbird-plugin-tests" { checks = scenarioChecks; } ''

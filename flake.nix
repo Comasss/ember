@@ -1,5 +1,5 @@
 {
-  description = "phoenix, a plugin framework for Discord's Rust mobile client";
+  description = "Ember, a plugin mod for Discord Phoenix on desktop";
 
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
@@ -46,7 +46,6 @@
                     inherit system;
                     config = {
                       allowUnfree = true;
-                      android_sdk.accept_license = true;
                     };
                   }
                 );
@@ -72,10 +71,8 @@
             inherit system;
             config = {
               allowUnfree = true;
-              android_sdk.accept_license = true;
             };
           };
-          android = import ./nix/android.nix { inherit pkgs; };
           toolchain =
             with fenix.packages.${system};
             combine [
@@ -84,9 +81,6 @@
               latest.rust-src
               latest.rustc
               latest.rustfmt
-              targets.aarch64-linux-android.latest.rust-std
-              targets.armv7-linux-androideabi.latest.rust-std
-              targets.x86_64-linux-android.latest.rust-std
               targets.wasm32-unknown-unknown.latest.rust-std
             ];
         in
@@ -94,11 +88,8 @@
           default = pkgs.mkShell {
             packages = [
               toolchain
-              android.sdk
               pkgs.binaryen
-              pkgs.cargo-ndk
               pkgs.esbuild
-              pkgs.jdk_headless
               pkgs.llvmPackages.clang
               pkgs.nushell
               pkgs.rust-analyzer
@@ -106,9 +97,6 @@
               pkgs.wasm-bindgen-cli
             ];
 
-            ANDROID_SDK_ROOT = android.sdkRoot;
-            ANDROID_NDK_ROOT = android.ndkRoot;
-            ANDROID_NDK_HOME = android.ndkRoot;
             LIBCLANG_PATH = "${pkgs.llvmPackages.libclang.lib}/lib";
           };
         }
@@ -120,7 +108,6 @@
           system = "x86_64-linux";
           config = {
             allowUnfree = true;
-            android_sdk.accept_license = true;
           };
         };
         crane = crane;

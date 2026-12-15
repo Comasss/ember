@@ -445,16 +445,8 @@ pub fn start(home: &Path) -> Result<&'static Host, WasmError> {
    if cfg!(target_pointer_width = "64") {
       config.memory_reservation(128 << 20);
    }
-   // iOS forbids writable executable pages, so it runs Pulley bytecode
-   // there, without the signal handlers native code traps through.
-   let pulley = if cfg!(target_pointer_width = "32") {
-      Some("pulley32")
-   } else if cfg!(target_os = "ios") {
-      config.signals_based_traps(false);
-      Some("pulley64")
-   } else {
-      None
-   };
+   // A 32-bit target runs Pulley bytecode instead of native code.
+   let pulley = if cfg!(target_pointer_width = "32") { Some("pulley32") } else { None };
    if let Some(pulley) = pulley {
       config.target(pulley).map_err(failed("engine"))?;
    }
@@ -519,12 +511,6 @@ impl Host {
       found: &BTreeMap<String, std::io::Result<(Source, Vec<u8>)>>,
       saved: &SavedChoices,
    ) {
-      // Android loads plugins in the library's constructor, under the linker's
-      // lock, which a compiler panic unwinding on another thread would wait on
-      // forever while the constructor waits for that thread.
-      if cfg!(target_os = "android") {
-         return;
-      }
       // Largest first, so the slowest compile never starts last.
       let mut plugins = found
          .iter()
@@ -1318,12 +1304,7 @@ impl Plugin {
 
    fn info(&self) -> PluginInfo {
       let specs = lock(&self.shared.specs).clone();
-      // Phones have no keyboard shortcuts to change.
-      let shortcuts = if cfg!(any(target_os = "android", target_os = "ios")) {
-         Vec::new()
-      } else {
-         lock(&self.shared.shortcuts).clone()
-      };
+      let shortcuts = lock(&self.shared.shortcuts).clone();
       let chosen = lock(&self.shared.chosen).clone();
       let state = match &*lock(&self.state) {
          Lifecycle::Unsupported { requested } => PluginState::Unsupported { requested: *requested },

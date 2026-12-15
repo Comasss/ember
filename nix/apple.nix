@@ -25,8 +25,6 @@ let
       stable.cargo
       stable.clippy
       stable.rustc
-      targets.aarch64-apple-ios.stable.rust-std
-      targets.aarch64-apple-ios-sim.stable.rust-std
       targets.x86_64-apple-darwin.stable.rust-std
     ];
 
@@ -126,16 +124,6 @@ let
     );
 
   loaderTargets = {
-    ios = {
-      os = "ios";
-      triple = "aarch64-apple-ios";
-      env.IPHONEOS_DEPLOYMENT_TARGET = "16.0";
-    };
-    simulator = {
-      os = "ios";
-      triple = "aarch64-apple-ios-sim";
-      env.IPHONEOS_DEPLOYMENT_TARGET = "18.0";
-    };
     macos-arm64 = macos "aarch64";
     macos-x86_64 = macos "x86_64";
   };

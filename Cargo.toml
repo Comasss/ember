@@ -25,7 +25,6 @@ license = "EUPL-1.2"
 version = "0.8.4"
 
 [workspace.dependencies]
-android_logger          = { default-features = false, version = "0.15" }
 base64                  = "0.23"
 crc32fast               = "1"
 flub                    = "0.1"

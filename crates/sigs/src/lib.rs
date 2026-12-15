@@ -12,7 +12,6 @@ use std::ffi::c_void;
 pub mod index;
 #[cfg(desktop_locators)]
 pub mod layout;
-pub mod ios;
 pub mod locate;
 pub mod registry;
 
@@ -52,19 +51,10 @@ pub struct StaffField {
 /// Libraries that carry the gateway registry, Phoenix's and the stand-in's,
 /// in order of preference.
 ///
-/// From 358207 Android's guest lives in `libapp.so`, which the still-loaded
-/// `liblibdiscord_wasm_host.so` opens.
-#[cfg(not(any(
-   target_os = "windows",
-   target_os = "ios",
-   target_os = "macos",
-   target_os = "linux"
-)))]
-pub const LIBRARIES: &[&str] = &["libapp.so", "liblibdiscord_wasm_host.so", "libstand_in.so"];
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+pub const LIBRARIES: &[&str] = &["libstand_in.so"];
 #[cfg(target_os = "linux")]
 pub const LIBRARIES: &[&str] = &["discord-phoenix", "DiscordDevelopment", "libstand_in.so"];
-#[cfg(target_os = "ios")]
-pub const LIBRARIES: &[&str] = &["PhoenixFatClient"];
 #[cfg(target_os = "macos")]
 pub const LIBRARIES: &[&str] = &[
    "Discord",
@@ -142,9 +132,9 @@ pub struct GatewayEvent {
 /// The Rust `Result` a handler returns through a hidden pointer.
 ///
 /// It is 96 bytes on Desktop Phoenix (`Discord.exe`, Linux `discord-phoenix`,
-/// macOS `Discord`), 32 on mobile 64-bit and 16 on armeabi-v7a. Its first word
-/// is the `Ok` niche [`GatewayRegistry::ok_word`](registry::GatewayRegistry::ok_word)
-/// reads, which moves between builds.
+/// macOS `Discord`). Its first word is the `Ok` niche
+/// [`GatewayRegistry::ok_word`](registry::GatewayRegistry::ok_word) reads, which
+/// moves between builds.
 #[cfg(any(
    target_os = "windows",
    target_os = "macos",

@@ -62,8 +62,7 @@ impl Color {
       Self { r, g, b, a }
    }
 
-   /// Packs channels as `0xAARRGGBB`, the order the mobile bridge carries
-   /// colors in.
+   /// Packs channels as `0xAARRGGBB`.
    #[must_use]
    pub const fn to_argb_u32(self) -> u32 {
       u32::from_be_bytes([self.a, self.r, self.g, self.b])

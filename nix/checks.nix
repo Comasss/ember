@@ -33,23 +33,6 @@ let
       }
     );
 
-  androidChecks = lib.mapAttrs' (
-    abi:
-    { target, clangTarget }:
-    let
-      args = common // cargo.ndk target clangTarget;
-    in
-    lib.nameValuePair "clippy-${abi}" (
-      craneNightly.cargoClippy (
-        args
-        // {
-          cargoArtifacts = clippyDeps craneNightly args "";
-          cargoClippyExtraArgs = "-- -D warnings";
-        }
-      )
-    )
-  ) cargo.androidTargets;
-
   windowsPackages = [
     "phoenix-hook"
     "phoenix-sigs"
@@ -134,8 +117,6 @@ let
     tls
     desktopLocators
     desktopBuilds
-    androidLocators
-    mobileColors
     ;
   pluginChecks = import ./plugin-checks.nix {
     inherit
@@ -146,7 +127,6 @@ let
       pins
       standIn
       desktopBuilds
-      androidLocators
       ;
     scenarioArgs =
       common
@@ -159,10 +139,7 @@ let
       };
   };
 in
-androidChecks
-// desktopLocators
-// androidLocators
-// mobileColors
+desktopLocators
 // pluginChecks
 // lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {
   live-linux-x86_64 =

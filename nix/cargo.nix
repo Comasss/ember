@@ -6,7 +6,6 @@
 
 let
   inherit (pkgs) lib;
-  android = import ./android.nix { inherit pkgs; };
   inherit ((lib.importTOML ../Cargo.toml).workspace.package) version;
 
   src = lib.fileset.toSource {
@@ -28,8 +27,6 @@ let
       latest.clippy
       latest.rustc
       latest.rust-src
-      targets.aarch64-linux-android.latest.rust-std
-      targets.armv7-linux-androideabi.latest.rust-std
     ];
   stableToolchain =
     with fenix;
@@ -51,9 +48,6 @@ let
     LIBCLANG_PATH = "${lib.getLib pkgs.llvmPackages.libclang}/lib";
     CLANG_PATH = clang;
   };
-
-  ndkBin = "${android.ndkRoot}/toolchains/llvm/prebuilt/linux-x86_64/bin";
-  ndkSysroot = "${android.ndkRoot}/toolchains/llvm/prebuilt/linux-x86_64/sysroot";
 
   # Microsoft's CRT and Windows SDK, as cargo-xwin downloads them.
   msvc =
@@ -83,8 +77,6 @@ let
 in
 {
   inherit
-    android
-    ndkBin
     src
     version
     craneNightly
@@ -104,35 +96,6 @@ in
       pkgs.rustPlatform.bindgenHook
     ];
   };
-
-  androidTargets = {
-    arm64 = {
-      target = "aarch64-linux-android";
-      clangTarget = "aarch64-linux-android";
-    };
-    armv7 = {
-      target = "armv7-linux-androideabi";
-      clangTarget = "armv7a-linux-androideabi";
-    };
-  };
-
-  # What `cargo ndk -t <abi> -P 28` exports. Clippy never reaches its link step.
-  ndk =
-    target: clangTarget:
-    let
-      env = builtins.replaceStrings [ "-" ] [ "_" ] target;
-      cc = "${ndkBin}/${clangTarget}28-clang";
-    in
-    crossBindgen "${ndkBin}/clang"
-    // {
-      nativeBuildInputs = [ ];
-      cargoExtraArgs = "--locked --workspace --exclude sigscan --target ${target}";
-      "CC_${env}" = cc;
-      "CXX_${env}" = "${cc}++";
-      "AR_${env}" = "${ndkBin}/llvm-ar";
-      "CARGO_TARGET_${lib.toUpper env}_LINKER" = cc;
-      "BINDGEN_EXTRA_CLANG_ARGS_${env}" = "--target=${clangTarget}28 --sysroot=${ndkSysroot}";
-    };
 
   windowsApps = [
     "phoenix-loader"
