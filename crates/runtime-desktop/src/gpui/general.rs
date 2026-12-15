@@ -57,8 +57,11 @@ fn developer_card(b: &Builder) -> RawDiv {
       dev_card,
       b.switch_row(
          "ember-staff-unlock",
-         "Staff Unlock",
-         Some("Unlock Discord staff-only settings, experiments, and internal developer menus."),
+         "Staff Unlock (account risk)",
+         Some(
+            "Unlocks Discord staff-only settings, experiments, and internal developer menus. \
+             Discord may act against accounts that use them.",
+         ),
          phoenix_runtime::staff_enabled(),
          Action::ToggleStaff,
       ),
