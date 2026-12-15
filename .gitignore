@@ -6,6 +6,7 @@
 !.gitattributes
 !.gitignore
 !.gitleaks.toml
+!.gitleaksignore
 !.rustfmt.toml
 !.tombi.toml
 !AGENTS.md

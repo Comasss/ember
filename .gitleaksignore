@@ -1,0 +1,11 @@
+# Findings checked by hand and kept, one per line, by gitleaks fingerprint. Each is public:
+#  - plugins/translate: Google Translate's public web client key (client=gtx), the one Google's own pages and Vencord's translate plugin send. It identifies the client, not an account.
+#  - .github/workflows/discord.yml: SHA-256 of the certificate Discord signs its Android app with. Public, read off any APK.
+#  - web/plugins/frida-bootstrap.js: Minified Frida runtime code, not a key.
+645d8143b70d676186f0cd4e14d631bd08622e41:plugins/translate/src/lib.rs:gcp-api-key:79
+acbbbfe8049484962e7ffe08ca780f715d8b5abb:.github/workflows/discord.yml:discord-api-token:24
+b594a9e2768d5229bc4c29e04711620d09956d99:plugins/translate/src/index.ts:gcp-api-key:45
+d7eabfe08a6667859fb9497b2443a242c0d37c23:plugins/translate/src/index.ts:gcp-api-key:46
+87ab01cf809cf16b1d9e3acd2c35ce35f9e74117:web/plugins/frida-bootstrap.js:generic-api-key:1875
+277795e2dcae805e66a142d86f05c0f48c818b99:web/plugins/frida-bootstrap.js:generic-api-key:1875
+plugins/translate/src/lib.rs:gcp-api-key:79
