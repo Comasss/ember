@@ -837,9 +837,6 @@ fn check(
                   ref numbers => Err(format!("{names:?} read as {numbers:?}")),
                }
             });
-            checks.report("build expiry", || {
-               locate::mobile::build_expiry(ix).map(|check| format!("{check:#x}"))
-            });
          },
          Machine::Aarch64 | Machine::Arm => {},
       }

@@ -497,15 +497,6 @@ pub fn prepare(home: &Path) -> Result<(), Error> {
    if !X86_CODE {
       health::feature("webview_pages", || keep_pages_over_frame(&image, &ix));
    }
-   match config::read(home) {
-      Some(config) if config.patch_build_expiry => {
-         feature("build_expiry", || remove_build_expiry(&image, &ix));
-      },
-      Some(_) => {},
-      None => log::warn!(
-         "launcher.conf exists but cannot be read, leaving build expiry as shipped"
-      ),
-   }
    settings::install(&image, &ix);
    critical(
       "gpui",
@@ -748,31 +739,6 @@ fn route_direct_calls(image: &Image<'static>) {
       "desktop: {hooked} of {} gateway handlers hooked for direct calls",
       handlers.len()
    );
-}
-
-/// Rewrites `build_expiry`'s state to its own "not expiring" path, so a build
-/// past its 14-day window keeps connecting instead of dropping the gateway
-/// and blocking on "Build expired".
-fn remove_build_expiry(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
-   let found = match located::BUILD_EXPIRY.get(ix) {
-      Ok(found) => found,
-      Err(err) => {
-         log::warn!("build expiry: {err}, leaving it");
-         return;
-      },
-   };
-   // The function's own "not expiring" tail, which reads nothing relative to
-   // where it runs.
-   let Some(never) = image.read(found.tail, found.len).map(<[u8]>::to_vec) else {
-      log::warn!("build expiry: the tail at {:#x} is not mapped, leaving it", found.tail);
-      return;
-   };
-   // SAFETY: Discord's own code, written from `DllMain` or the constructor
-   // before it runs.
-   match unsafe { image.write_code(found.state, &never) } {
-      Ok(()) => log::info!("build expiry: off"),
-      Err(err) => log::error!("build expiry: {err}"),
-   }
 }
 
 impl Platform for Desktop {

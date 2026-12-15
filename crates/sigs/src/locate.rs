@@ -10,7 +10,6 @@ pub mod badge;
 #[cfg(desktop_locators)]
 pub mod call_idle;
 #[cfg(desktop_locators)]
-pub mod build_expiry;
 #[cfg(desktop_locators)]
 pub mod calls;
 #[cfg(desktop_locators)]
@@ -572,12 +571,6 @@ fn on_elements_target(ix: &Index<'_>, found: impl FnOnce() -> Found<String>) -> 
 }
 
 pub const LOCATORS: &[Locator] = &[
-   #[cfg(desktop_locators)]
-   Locator {
-      name:     "build expiry",
-      families: DESKTOP,
-      run:      |ix| build_expiry::state(ix).map(|found| format!("{found:x?}")),
-   },
    Locator {
       name:     "media fetch",
       families: DESKTOP,

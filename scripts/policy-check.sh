@@ -1,7 +1,8 @@
 #!/bin/sh
 # Fails when code that opens, skips or hooks Phoenix's early-access gate comes
 # back: its locators, its evaluator, `client_access::enforced`, the strings
-# those were anchored on, or a gate-only launch mode. The mod runs only on
+# those were anchored on, a gate-only launch mode, or a patch on the 14-day
+# build expiry of early-access builds. The mod runs only on
 # accounts that already have Phoenix (AGENTS.md, Hard rules).
 #
 #   sh scripts/policy-check.sh
@@ -20,7 +21,9 @@ desktop_access_gate_blocked
 phoenix-app-access
 isn.t available for your account
 (^|[^a-z_])no_gate([^a-z_]|$)
-open_gate'
+open_gate
+build[ _-]*expir
+expiry[ _-]*(killswitch|patch)'
 
 # This script and the rule that names what it forbids.
 allowed=':!scripts/policy-check.sh

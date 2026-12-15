@@ -5,93 +5,16 @@ use phoenix_hook::arm64::Insn;
 use crate::{
    Found,
    index::{
-      Func,
       Index,
       Isa,
       Native,
       Op,
       Reg,
       Step,
-      flow,
    },
    locate::CodePatch,
    one,
 };
-
-/// The iOS build expiry check, which writes `Valid` (0), `ExpiringSoon` (1)
-/// or `Expired` (2) to its `sret` return slot.
-///
-/// Anchored from the disconnect helper that logs `"build expired:
-/// disconnecting"`: its first call is the expiry coordinator, which evaluates
-/// the current status into its own `sret` slot by calling this leaf function.
-pub fn build_expiry(ix: &Index<'_>) -> Found<usize> {
-   let disconnect = ix
-      .literal(b"build expired: disconnecting")
-      .one("build expiry disconnect")?;
-   let check = disconnect.call(0)?;
-   let sret = ix.isa.sret();
-   let mut forwarded = Vec::new();
-   flow::follow(ix.isa, &check.flat_steps(), sret, |step, holds| {
-      if let Op::Call(target) = step.op
-         && holds(sret)
-      {
-         forwarded.push(target);
-      }
-   });
-   forwarded.sort_unstable();
-   forwarded.dedup();
-   let leaf = if forwarded.is_empty() {
-      // If the coordinator stops forwarding its own `sret` directly (for
-      // example by evaluating into a stack temp), pick the unique leaf callee
-      // that writes a discriminant to `[sret]`.
-      let mut leaves = check.calls();
-      leaves.sort_unstable();
-      leaves.dedup();
-      leaves.retain(|&target| {
-         ix.func(target)
-            .is_ok_and(|func| is_leaf(&func) && writes_discriminant(ix, &func))
-      });
-      one("build expiry check", &leaves)?
-   } else {
-      one("build expiry check", &forwarded)?
-   };
-   let func = ix.func(leaf)?;
-   if !writes_discriminant(ix, &func) {
-      return Err(format!(
-         "build expiry check at {leaf:#x} does not write its return slot"
-      ));
-   }
-   Ok(leaf)
-}
-
-fn is_leaf(func: &Func<'_>) -> bool {
-   func.calls().is_empty() && !func.steps().iter().any(flow::calls)
-}
-
-/// Whether `func` stores a 1- or 4-byte discriminant at offset 0 of its `sret`
-/// slot (matching the `str wzr, [x8]; ret` patch).
-fn writes_discriminant(ix: &Index<'_>, func: &Func<'_>) -> bool {
-   let sret = ix.isa.sret();
-   let mut writes = false;
-   flow::follow(ix.isa, &func.flat_steps(), sret, |step, holds| {
-      match step.op {
-         Op::Store {
-            base,
-            offset: 0,
-            size: 1 | 4,
-            ..
-         }
-         | Op::StorePair {
-            base,
-            offset: 0,
-            size: 4,
-            ..
-         } if holds(base) => writes = true,
-         _ => {},
-      }
-   });
-   writes
-}
 
 const NOP: u32 = 0xD503_201F;
 

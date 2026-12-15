@@ -45,10 +45,6 @@ use phoenix_sigs::{
          self,
          Autocomplete,
       },
-      build_expiry::{
-         self,
-         BuildExpiry,
-      },
       call_idle::{
          self,
          GuildAfk,
@@ -250,8 +246,6 @@ impl<T: Serialize + DeserializeOwned> Prefetch for Locator<T> {
    }
 }
 
-pub static BUILD_EXPIRY: Locator<BuildExpiry> =
-   Locator::new("build_expiry::state", |ix| build_expiry::state(ix));
 pub static GPUI: Locator<Gpui> = Locator::new("locate::gpui::gpui", |ix| gpui::gpui(ix));
 #[cfg(any(x86_desktop, arm64_desktop))]
 pub static COMPOSER_INPUT: Locator<gpui::composer_input::ComposerInput> =
@@ -468,7 +462,6 @@ pub fn prefetch(ix: &LazyIndex<'_>) {
       #[cfg(target_os = "linux")]
       &WAYLAND_FRAME,
       &SUBMENU,
-      &BUILD_EXPIRY,
       &MANA_THEME,
       &MARK_READ,
       &BUILTIN_TABLE,
