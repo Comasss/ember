@@ -1,0 +1,10 @@
+# gitleaks' own rules, plus Discord's user and bot tokens, which they do not cover.
+# secrets.yml runs it over the whole history and the tree.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "discord-token"
+description = "A Discord user or bot token"
+regex = '''\b[MNO][A-Za-z0-9_-]{23,27}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,40}\b'''

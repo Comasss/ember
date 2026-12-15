@@ -5,6 +5,7 @@
 !.editorconfig
 !.gitattributes
 !.gitignore
+!.gitleaks.toml
 !.rustfmt.toml
 !.tombi.toml
 !AGENTS.md
