@@ -6,7 +6,7 @@ Fast build, hot-reload, and live debug CLI for Ember on Desktop Phoenix (Windows
 .\scripts\dev.ps1                     # dev-fast build, copy plugins, restart Discord through the injector
 .\scripts\dev.ps1 -Release            # The same with a release build
 .\scripts\dev.ps1 -SkipBuild          # Copy plugins and restart Discord (no Rust compile)
-.\scripts\dev.ps1 -HotReload taptap   # Bundle and hot-reload one plugin through the debug shell (<0.5s)
+.\scripts\dev.ps1 -HotReload call-timer   # Bundle and hot-reload one plugin through the debug shell (<0.5s)
 .\scripts\dev.ps1 -Logs               # Print live logs from 127.0.0.1:4242
 .\scripts\dev.ps1 -Events MESSAGE     # Gateway events, Discord's API requests and native hook hits
 .\scripts\dev.ps1 -Eval "phoenix.native.strings('MESSAGE_CREATE')"

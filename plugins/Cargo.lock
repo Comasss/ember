@@ -402,13 +402,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "no-haptics"
-version = "0.2.0"
-dependencies = [
- "ember-sdk",
-]
-
-[[package]]
 name = "no-pending-count"
 version = "0.2.0"
 dependencies = [
@@ -657,13 +650,6 @@ checksum = "53f8ad14fa1c1b8635114abf9721076fe1e869572a5f26a52690f407292c80dc"
 dependencies = [
  "allocator-api2",
  "lock_api",
-]
-
-[[package]]
-name = "taptap"
-version = "1.2.0"
-dependencies = [
- "ember-sdk",
 ]
 
 [[package]]

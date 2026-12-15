@@ -122,7 +122,6 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`no-animations`](plugins/no-animations) | Turns off various Discord animations (Desktop) | windows-x86_64, linux-x86_64, macos-x86_64 |
 | [`no-blocked-messages`](plugins/no-blocked-messages) | Hides messages from blocked (and optionally ignored) users completely | all |
 | [`no-f1`](plugins/no-f1) | Stops F1 from opening Discord's help page (Desktop) | desktop |
-| [`no-haptics`](plugins/no-haptics) | Disables haptic feedback and vibration across the app | mobile |
 | [`no-pending-count`](plugins/no-pending-count) | Hides the badge counts of incoming friend requests and message requests (Desktop) | desktop |
 | [`no-profile-themes`](plugins/no-profile-themes) | Strips profile themes, effects, avatar decorations, and name styles | all |
 | [`no-reply-mention`](plugins/no-reply-mention) | Stops your replies from pinging the person you reply to | all |
@@ -144,7 +143,6 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`spoiler-mode`](plugins/spoiler-mode) | Adds a toggle to automatically spoiler everything you send | all |
 | [`spotify-tweaks`](plugins/spotify-tweaks) | Keeps Spotify playing while you talk in voice and keeps its activity while you are idle | desktop |
 | [`stream-codec-selector`](plugins/stream-codec-selector) | Choose preferred video and audio codecs and a fallback video codec for streams | desktop |
-| [`taptap`](plugins/taptap) | Double-tap a message to reply, or your own to edit | all |
 | [`text-replace`](plugins/text-replace) | Rewrites your outgoing messages by find and replace rules | all |
 | [`translate`](plugins/translate) | Translates messages from the message menu, or every message in selected channels, using Kagi or Google. Warning: Sends the text it translates to Kagi or Google. | all |
 | [`typing-indicator`](plugins/typing-indicator) | Shows a typing icon at the end of a channel's row in the channel list while someone types in it (Desktop Phoenix on Windows) | windows |
