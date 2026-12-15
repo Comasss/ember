@@ -308,7 +308,7 @@ jobs:
             plugins-wasm
             manifests.jsonl
 
-  # The flake's checks, devshell and release build evaluate. Nothing is built, so this
+  # The flake's checks, devshell and packages evaluate. Nothing is built, so this
   # catches a broken attribute or import without the hours the checks themselves take.
   nix:
     runs-on: ubuntu-latest

@@ -27,42 +27,13 @@
       forAllSystems = nixpkgs.lib.genAttrs systems;
     in
     {
-      packages =
-        nixpkgs.lib.recursiveUpdate
-          (forAllSystems (
-            system:
-            import ./nix/packages.nix {
-              pkgs = nixpkgs.legacyPackages.${system};
-              fenix = fenix.packages.${system};
-            }
-          ))
-          {
-            x86_64-linux = nixpkgs.lib.genAttrs [ "site" "site-prerelease" "site-local" ] (
-              name:
-              let
-                pkgsFor = forAllSystems (
-                  system:
-                  import nixpkgs {
-                    inherit system;
-                    config = {
-                      allowUnfree = true;
-                    };
-                  }
-                );
-              in
-              import ./nix/release.nix {
-                pkgs = pkgsFor.x86_64-linux;
-                inherit pkgsFor crane;
-                fenix = fenix.packages;
-                commit = {
-                  inherit (self) lastModified lastModifiedDate;
-                  rev = self.rev or self.dirtyRev;
-                };
-                prerelease = name == "site-prerelease";
-                local = name == "site-local";
-              }
-            );
-          };
+      packages = forAllSystems (
+        system:
+        import ./nix/packages.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          fenix = fenix.packages.${system};
+        }
+      );
 
       devShells = forAllSystems (
         system:
@@ -102,7 +73,7 @@
         }
       );
 
-      # Circus builds these on every patch set.
+      # GitHub Actions evaluates these, and live.yml builds the Linux live test.
       checks.x86_64-linux = import ./nix/checks.nix {
         pkgs = import nixpkgs {
           system = "x86_64-linux";
@@ -141,38 +112,6 @@
           plugins
           ;
       };
-
-      # Circus's jobsets on GitHub: main tags each new workspace version, the tag's push releases
-      # it, and every prerelease push replaces the rolling prerelease build.
-      herculesCI =
-        {
-          branch,
-          tag,
-          rev,
-          ...
-        }:
-        let
-          version = "v" + (nixpkgs.lib.importTOML ./Cargo.toml).workspace.package.version;
-          effects = import ./nix/publish.nix {
-            pkgs = nixpkgs.legacyPackages.x86_64-linux;
-            inherit rev version;
-            sites = {
-              stable = self.packages.x86_64-linux.site;
-              prerelease = self.packages.x86_64-linux.site-prerelease;
-            };
-          };
-        in
-        {
-          onPush.publish.outputs.effects =
-            if tag == version then
-              { inherit (effects) release; }
-            else if branch == "main" then
-              { inherit (effects) tag; }
-            else if branch == "prerelease" then
-              { inherit (effects) prerelease; }
-            else
-              { };
-        };
 
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
     };
