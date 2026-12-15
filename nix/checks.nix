@@ -60,7 +60,6 @@ let
   ++ windowsApps
   ++ [
     "phoenix-wire"
-    "phoenix-ui-mobile"
     "phoenix-themes"
   ];
   windows =

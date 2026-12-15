@@ -95,7 +95,6 @@ let
         ++
           lib.optionals (has "plugin-harness" && builtins.pathExists ../crates/plugin-harness/src/calls.rs)
             [
-              ../crates/runtime-mobile/src/lib.rs
               ../crates/runtime-desktop/src/lib.rs
             ]
       );

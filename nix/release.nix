@@ -199,13 +199,12 @@ let
       ../scripts/sunbird-linux.sh
       ../scripts/sunbird-macos.sh
       ../scripts/install-discord.sh
-      (lib.fileset.fileFilter (file: lib.hasPrefix "frida-" file.name) ../web/plugins)
     ];
   };
 
   natives = pkgs.runCommand "sunbird-site-natives" { } ''
     mkdir $out
-    cp ${committed}/scripts/* ${committed}/web/plugins/frida-* $out/
+    cp ${committed}/scripts/* $out/
     ${lib.concatMapStrings (part: "cp ${part}/* $out/\n") (
       lib.attrValues (lib.filterAttrs (name: _: !lib.hasPrefix "macos" name && name != "ios") parts)
     )}
@@ -268,7 +267,6 @@ pkgs.runCommand "sunbird-site${lib.optionalString prerelease "-prerelease"}"
   ''
     mkdir -p web $out
     cp -r --no-preserve=mode ${site}/. web/
-    cp -r --no-preserve=mode ${packages.patcher-web}/pkg web/pkg
     ${lib.optionalString (!prerelease) ''
       # Google Safe Browsing flagged the whole site for serving the unsigned launchers, so they ship as
       # release assets, with the Linux loaders, whose release URLs never change bytes for Nix fetches.

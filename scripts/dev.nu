@@ -205,6 +205,6 @@ def "main reset" [] {
 def "main test" [] {
    cd (root)
    with-env {CARGO_TARGET_DIR: (target)} {
-      ^cargo +stable-x86_64-pc-windows-gnu test -p phoenix-ui-mobile -p phoenix-ui-desktop -p phoenix-wire
+      ^cargo +stable-x86_64-pc-windows-gnu test -p phoenix-ui-desktop -p phoenix-wire
    }
 }
