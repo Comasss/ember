@@ -1,5 +1,5 @@
-//! Releases from the official plugins repository. The site archive
-//! remains the fallback for older loaders and offline registries.
+//! Plugin releases listed in `registry.json` beside Ember's latest release.
+//! The release's own catalog remains the fallback when it lists none.
 
 use std::collections::{
    BTreeMap,
@@ -18,10 +18,7 @@ use crate::{
    },
 };
 
-const ORIGINS: [&str; 2] = [
-   "https://plugins.sunbird.tools",
-   "https://ember-tools.github.io/plugins",
-];
+const ORIGINS: [&str; 1] = ["https://github.com/Comasss/ember/releases/latest/download"];
 
 #[derive(Deserialize)]
 struct Index {
@@ -94,7 +91,7 @@ fn parse(bytes: &[u8], origin: &str, loader: &str) -> Option<Releases> {
          continue;
       }
       item.download = Some(Download {
-         url:    format!("{origin}/{name}/{version}/plugin.wasm"),
+         url:    format!("{origin}/{name}.wasm"),
          sha256: Some(sha256),
       });
       releases.available.insert(name, Release {
@@ -108,7 +105,7 @@ fn parse(bytes: &[u8], origin: &str, loader: &str) -> Option<Releases> {
 
 pub fn fetch() -> Releases {
    for origin in ORIGINS {
-      if let Ok(bytes) = crate::fetch::get(&format!("{origin}/index.json"))
+      if let Ok(bytes) = crate::fetch::get(&format!("{origin}/registry.json"))
          && let Some(list) = parse(&bytes, origin, VERSION)
       {
          return list;

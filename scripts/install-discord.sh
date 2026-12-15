@@ -4,10 +4,10 @@
 # recommends (web/discord.json's `distros`) first, then the latest build on
 # each of Discord's channels. Running it again replaces the build it installed.
 #
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- [--update] [--no-ember] [dir]
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- --uninstall [dir]
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- --channel prerelease
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/install-discord.sh | sh
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/install-discord.sh | sh -s -- [--update] [--no-ember] [dir]
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/install-discord.sh | sh -s -- --uninstall [dir]
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/install-discord.sh | sh -s -- --channel prerelease
 #
 # --update skips the menu and installs the recommended build when it differs
 # from the installed one, leaving Ember as it is. --uninstall removes the
@@ -22,7 +22,7 @@
 set -eu
 
 main() {
-   site=${EMBER_SITE:-https://assets.sunbird.tools}
+   site=${EMBER_SITE:-https://github.com/Comasss/ember/releases}
    ember=1
    update=
    uninstall=
@@ -116,10 +116,10 @@ main() {
       channel=$(sed -n 's/^ *channel *= *//p' "$conf/ember/launcher.conf" 2>/dev/null | tail -n 1 | tr -d ' \r')
    fi
    [ "$channel" = prerelease ] || channel=stable
-   # Each channel's build publishes the pins its release is tested with.
-   # Stable's archives from before that have none, so stable then takes main's.
-   builds=$site/discord.json
-   [ "$channel" = stable ] || builds=$site/$channel/discord.json
+   # Each channel's release carries the pins it is tested with. A stable
+   # release without them takes main's.
+   builds=$site/latest/download/discord.json
+   [ "$channel" = stable ] || builds=$site/download/$channel/discord.json
    # Marks what this script installed, the only thing it replaces or removes,
    # with the version.
    stamp=.install-discord
@@ -186,11 +186,11 @@ main() {
       esac
       # Both channels publish their own installer artifacts, so the
       # download and (for a refresh) its CRC come from the same base.
-      base=$site
-      [ "$channel" = stable ] || base=$site/$channel
+      base=$site/latest/download
+      [ "$channel" = stable ] || base=$site/download/$channel
       tmp_script=$(mktemp) ||
          { echo "Couldn't download Ember's installer from $site" >&2; exit 1; }
-      if ! curl -fsSL -o "$tmp_script" "$base/plugins/ember-$os.sh"; then
+      if ! curl -fsSL -o "$tmp_script" "$base/ember-$os.sh"; then
          echo "Couldn't download Ember's installer from $site" >&2
          rm -f "$tmp_script"
          exit 1
@@ -494,7 +494,7 @@ $1"
          ember_sh --uninstall
       elif [ "$os" != windows ]; then
          echo "Ember was left as it is. To remove it too, run:"
-         echo "  curl -fsSL $site/plugins/ember-$os.sh | sh -s -- --uninstall"
+         echo "  curl -fsSL $site/latest/download/ember-$os.sh | sh -s -- --uninstall"
       fi
       exit 0
    fi
@@ -530,7 +530,7 @@ $1"
    }
    trap cleanup EXIT
    pins=$(curl -fsSL "$builds" 2>/dev/null) || {
-      [ "$channel" = stable ] && builds=https://update.sunbird.tools/discord.json &&
+      [ "$channel" = stable ] && builds=https://raw.githubusercontent.com/Comasss/ember/main/web/discord.json &&
          pins=$(curl -fsSL "$builds")
    } || pins=
    # Each pin nests the build it replaced, whose fields would otherwise win.

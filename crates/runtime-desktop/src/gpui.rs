@@ -663,7 +663,7 @@ enum Action {
    ReloadAll,
    SetAllPlugins(bool),
    OpenDevTools,
-   JoinServer,
+   OpenProject,
    CheckUpdates,
    ApplyUpdates,
    RestartEmber,
@@ -880,9 +880,9 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          Action::ReloadAll => phoenix_runtime::reload_all(),
          Action::SetAllPlugins(on) => set_all_plugins(on),
          Action::OpenDevTools => phoenix_ui_desktop::open_devtools(),
-         Action::JoinServer => {
-            if let Err(err) = phoenix_ui_desktop::open_url(general::SERVER_INVITE) {
-               log::warn!("ember: open invite: {err}");
+         Action::OpenProject => {
+            if let Err(err) = phoenix_ui_desktop::open_url(general::PROJECT_URL) {
+               log::warn!("ember: open project page: {err}");
             }
          },
          Action::ChannelStep(ChannelStep::Download) => crate::channel_switch::download(),

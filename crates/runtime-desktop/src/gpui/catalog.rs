@@ -177,7 +177,7 @@ fn official_items(b: &Builder, root: RawDiv) -> (RawDiv, Vec<Listed>) {
             message,
             b.text_block(
                "Fetching catalog...",
-               "Loading official plugins from assets.sunbird.tools.",
+               "Loading official plugins from Ember's latest release.",
             ),
          );
          (b.push_div(root, message), Vec::new())

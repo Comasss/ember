@@ -45,8 +45,9 @@ const PROMPTED: &str = "discord-prerelease.prompted";
 /// In Ember's home, the last prerelease pin a start warned was older than
 /// the installed Discord.
 const WARNED: &str = "discord-prerelease.warned";
-const INSTALL_DISCORD: &str = "curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh \
-                               | sh -s -- --channel prerelease";
+const INSTALL_DISCORD: &str = "curl -fsSL \
+   https://github.com/Comasss/ember/releases/latest/download/install-discord.sh \
+   | sh -s -- --channel prerelease";
 /// Discord's warning yellow.
 const WARNING: u32 = 0xFFF0_B232;
 /// How long a start's banner waits for the overlay hook.

@@ -3,10 +3,10 @@
 # loader into Discord, and a desktop entry for it. Discord's own files stay
 # untouched apart from its desktop entry, so its updates never undo Ember.
 #
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- /path/to/Discord.AppImage
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- --uninstall
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- --channel prerelease
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/ember-linux.sh | sh
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/ember-linux.sh | sh -s -- /path/to/Discord.AppImage
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/ember-linux.sh | sh -s -- --uninstall
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/ember-linux.sh | sh -s -- --channel prerelease
 #
 # The launcher runs a newer copy of this with --launcher-only, which rewrites
 # the launcher and the desktop entries and keeps the loader it has.
@@ -19,7 +19,7 @@
 # EMBER_SITE points it at a local server for testing.
 set -eu
 
-site=${EMBER_SITE:-https://assets.sunbird.tools}
+site=${EMBER_SITE:-https://github.com/Comasss/ember/releases}
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 home=$data/ember
 terminal_entry=$HOME/.local/bin/ember
@@ -82,7 +82,7 @@ case $home in
       ;;
 esac
 
-script="curl -fsSL $site/plugins/ember-linux.sh | sh -s --"
+script="curl -fsSL $site/latest/download/ember-linux.sh | sh -s --"
 discord=${1:-}
 if [ -n "$discord" ] && [ ! -f "$discord" ]; then
    echo "No file at $discord. Pass the path of Discord Phoenix's AppImage:" >&2
@@ -288,8 +288,8 @@ case \${EMBER_CHANNEL:-} in
    *) echo "Ignoring EMBER_CHANNEL=\$EMBER_CHANNEL, which is neither stable nor prerelease." >&2 ;;
 esac
 unset EMBER_CHANNEL
-base=\$site
-[ "\$channel" = prerelease ] && base=\$site/prerelease
+base=\$site/latest/download
+[ "\$channel" = prerelease ] && base=\$site/download/prerelease
 # Prerelease loaders carry -pre. in their version, so a loader from the other
 # channel is replaced even with updates off.
 case \$(cat "\$home/version" 2>/dev/null) in
@@ -309,7 +309,7 @@ if [ -n "\$crc" ] && [ "\${1:-}" != --update ] && [ -z "\${EMBER_SELF_UPDATED:-}
    ! grep -qx 'auto_update=false' "\$conf" 2>/dev/null &&
    [ "\$crc" != "\$(cat "\$home/installer.crc" 2>/dev/null)" ]; then
    tmp=\$(mktemp "\$home/installer.XXXXXX")
-   if fetch --max-time 30 -o "\$tmp" "\$base/plugins/ember-linux.sh" &&
+   if fetch --max-time 30 -o "\$tmp" "\$base/ember-linux.sh" &&
       [ "\$(head -c 9 "\$tmp")" = '#!/bin/sh' ] && [ "\$(crc32 "\$tmp")" = "\$crc" ] &&
       EMBER_SITE=\$site sh "\$tmp" --launcher-only "\$discord" >/dev/null 2>&1; then
       rm -f "\$tmp"
@@ -353,8 +353,8 @@ else
 fi
 case \$build in *[!0-9.]* | .* | *.) build= ;; esac
 # A build the newest loader no longer runs on gets the last one that did,
-# which the site keeps at its root for every channel.
-from=\$base/plugins/\$loader
+# which the release that shipped it still carries.
+from=\$base/\$loader
 want=\$(printf '%s\\n' "\$manifest" | sed -n "s/.*\"\$loader\": *\([0-9]*\).*/\1/p")
 old=
 [ -n "\$build" ] && [ -n "\$version" ] && old=\$(mapped "\$build" "\$platform")
@@ -365,7 +365,7 @@ case \$old in
          *[!A-Za-z0-9.-]*) ;;
          *)
             version=\${rest%% *} want=\${rest#* }
-            from=\$site/loaders/\$release/\$loader
+            from=\$site/download/\$release/\$loader
             ;;
       esac
       ;;
@@ -376,7 +376,7 @@ esac
 # (runtime-desktop/src/discord_update.rs) is kept, since an older one asks
 # only once, and only a folder install-discord.sh made can be staged.
 # Offline the newest loader comes as before.
-if [ "\$from" = "\$base/plugins/\$loader" ] && [ -n "\$version" ] && [ -n "\$build" ] &&
+if [ "\$from" = "\$base/\$loader" ] && [ -n "\$version" ] && [ -n "\$build" ] &&
    [ "\$have" = "\$channel" ] && grep -qaF 'ember-fetches-discord;' "\$home/libphoenix.so" 2>/dev/null &&
    [ "\$root" != "\$discord" ] && [ -f "\$root/.install-discord" ] &&
    [ "\$version" != "\$(cat "\$home/version" 2>/dev/null)" ]; then

@@ -234,7 +234,7 @@ fn replace_launcher(_home: &Path, launcher: &Path, expected: u32) -> Result<bool
    Ok(true)
 }
 
-/// Runs the site's installer with `--launcher-only`, which rewrites the
+/// Runs the release's installer with `--launcher-only`, which rewrites the
 /// launcher and records the installer's CRC-32 in `installer.crc`.
 #[cfg(unix)]
 fn replace_launcher(home: &Path, launcher: &Path, expected: u32) -> Result<bool, String> {
@@ -459,15 +459,16 @@ fn swap(dest: &Path, bytes: &[u8]) -> Result<(), String> {
 mod tests {
    #[test]
    fn reads_values_from_generated_launchers() {
-      let linux = "#!/bin/sh\nhome='/home/a/.local/share/ember'\nsite='https://assets.sunbird.tools'\n\
-                   fetch() { curl; }\ndiscord='/home/a/Apps/it'\\''s Discord.AppImage'\npids= ember=\n";
+      let linux = "#!/bin/sh\nhome='/home/a/.local/share/ember'\n\
+                   site='https://github.com/Comasss/ember/releases'\nfetch() { curl; }\n\
+                   discord='/home/a/Apps/it'\\''s Discord.AppImage'\npids= ember=\n";
       assert_eq!(
          super::script_value(linux, "discord").as_deref(),
          Some("/home/a/Apps/it's Discord.AppImage")
       );
       assert_eq!(
          super::script_value(linux, "site").as_deref(),
-         Some("https://assets.sunbird.tools")
+         Some("https://github.com/Comasss/ember/releases")
       );
       let macos = "#!/bin/sh\nhome='/Users/a/Library/Application \
                    Support/Ember'\ndiscord='/Applications/Discord \

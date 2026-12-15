@@ -667,12 +667,17 @@ mod tests {
 
    #[test]
    fn parses_the_urls_the_launcher_fetches() {
-      let loader =
-         Target::parse("https://assets.sunbird.tools/plugins/phoenix-windows-x86_64.dll").unwrap();
+      let loader = Target::parse(
+         "https://github.com/Comasss/ember/releases/latest/download/phoenix-windows-x86_64.dll",
+      )
+      .unwrap();
       assert!(loader.secure);
-      assert_eq!(loader.host, "assets.sunbird.tools");
+      assert_eq!(loader.host, "github.com");
       assert_eq!(loader.port, 443);
-      assert_eq!(loader.path, "/plugins/phoenix-windows-x86_64.dll");
+      assert_eq!(
+         loader.path,
+         "/Comasss/ember/releases/latest/download/phoenix-windows-x86_64.dll"
+      );
 
       let local = Target::parse("http://127.0.0.1:8765/version.json").unwrap();
       assert!(!local.secure);
@@ -693,10 +698,10 @@ mod tests {
    #[test]
    fn refuses_urls_winhttp_cannot_connect_to() {
       for bad in [
-         "ftp://assets.sunbird.tools/version.json",
+         "ftp://example.org/version.json",
          "https:///version.json",
-         "https://assets.sunbird.tools?x=1",
-         "https://user@assets.sunbird.tools/version.json",
+         "https://example.org?x=1",
+         "https://user@example.org/version.json",
          "https://[]/x",
          "https://[::1]junk/x",
          "https://2001:db8::1/x",

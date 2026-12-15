@@ -4,10 +4,10 @@
 # loader inserted. Discord's own app stays untouched, so its updates never undo
 # Ember, and the copy is rebuilt whenever Discord changes.
 #
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-macos.sh | sh
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-macos.sh | sh -s -- "/path/to/Discord Development.app"
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-macos.sh | sh -s -- --uninstall
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-macos.sh | sh -s -- --channel prerelease
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/ember-macos.sh | sh
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/ember-macos.sh | sh -s -- "/path/to/Discord Development.app"
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/ember-macos.sh | sh -s -- --uninstall
+#   curl -fsSL https://github.com/Comasss/ember/releases/latest/download/ember-macos.sh | sh -s -- --channel prerelease
 #
 # The launcher runs a newer copy of this with --launcher-only, which rewrites
 # Ember.app where it is and keeps the loader it has.
@@ -27,7 +27,7 @@
 # groups) can't come along, so the copy may ask you to log in once.
 set -eu
 
-site=${EMBER_SITE:-https://assets.sunbird.tools}
+site=${EMBER_SITE:-https://github.com/Comasss/ember/releases}
 home="$HOME/Library/Application Support/Ember"
 launcher_only=
 channel=${EMBER_CHANNEL:-}
@@ -128,7 +128,7 @@ is_phoenix() {
    return 1
 }
 
-script="curl -fsSL $site/plugins/ember-macos.sh | sh -s --"
+script="curl -fsSL $site/latest/download/ember-macos.sh | sh -s --"
 discord=${1:-}
 if [ -n "$discord" ] && ! is_phoenix "$discord"; then
    echo "$discord is not Discord Phoenix. Pass the path of Discord Phoenix's app:" >&2
@@ -348,8 +348,8 @@ case \${EMBER_CHANNEL:-} in
    *) echo "Ignoring EMBER_CHANNEL=\$EMBER_CHANNEL, which is neither stable nor prerelease." >&2 ;;
 esac
 unset EMBER_CHANNEL
-base=\$site
-[ "\$channel" = prerelease ] && base=\$site/prerelease
+base=\$site/latest/download
+[ "\$channel" = prerelease ] && base=\$site/download/prerelease
 # Prerelease loaders carry -pre. in their version, so a loader from the other
 # channel is replaced even with updates off.
 case \$(cat "\$home/version" 2>/dev/null) in
@@ -370,7 +370,7 @@ if [ -n "\$crc" ] && [ "\${1:-}" != --update ] && [ -z "\${EMBER_SELF_UPDATED:-}
    [ -w "\$app/Contents" ] && [ -w "\$app/Contents/MacOS" ] &&
    [ "\$crc" != "\$(cat "\$home/installer.crc" 2>/dev/null)" ]; then
    tmp=\$(mktemp "\$home/installer.XXXXXX")
-   if fetch --max-time 30 -o "\$tmp" "\$base/plugins/ember-macos.sh" &&
+   if fetch --max-time 30 -o "\$tmp" "\$base/ember-macos.sh" &&
       [ "\$(head -c 9 "\$tmp")" = '#!/bin/sh' ] && [ "\$(crc32 "\$tmp")" = "\$crc" ] &&
       EMBER_SITE=\$site EMBER_APP=\$app sh "\$tmp" --launcher-only "\$discord" >/dev/null 2>&1; then
       rm -f "\$tmp"
@@ -382,13 +382,13 @@ unset EMBER_SELF_UPDATED
 # The Discord build this start runs: the copy, when Discord's updater left a
 # newer build in it than Discord Phoenix has (the rebuild below keeps it), else
 # Discord Phoenix's. One the newest loader no longer runs on gets the last
-# loader that did, which the site keeps at its root for every channel.
+# loader that did, which the release that shipped it still carries.
 build=\$(bundle_build "\$discord")
 if [ -d "\$copy" ] && version_gt "\$(bundle_build "\$copy")" "\$(bundle_build "\$discord")"; then
    build=\$(bundle_build "\$copy")
 fi
 case \$build in *[!0-9.]* | .* | *.) build= ;; esac
-from=\$base/plugins/libphoenix-macos-\$arch.dylib
+from=\$base/libphoenix-macos-\$arch.dylib
 want=\$(printf '%s\\n' "\$manifest" | sed -n "s/.*\"libphoenix-macos-\$arch.dylib\": *\([0-9]*\).*/\1/p")
 old=
 [ -n "\$build" ] && [ -n "\$version" ] && old=\$(mapped "\$build" "macos-\$arch")
@@ -399,7 +399,7 @@ case \$old in
          *[!A-Za-z0-9.-]*) ;;
          *)
             version=\${rest%% *} want=\${rest#* }
-            from=\$site/loaders/\$release/libphoenix-macos-\$arch.dylib
+            from=\$site/download/\$release/libphoenix-macos-\$arch.dylib
             ;;
       esac
       ;;

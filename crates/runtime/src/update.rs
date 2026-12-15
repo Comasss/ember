@@ -1,9 +1,10 @@
-//! Tells the user when the site ships a newer Ember: a newer loader,
-//! or plugin bundles that differ from the installed ones. The site publishes
-//! both in `version.json` (`web/tools/bundle-plugins.ts`).
+//! Tells the user when a release ships a newer Ember: a newer loader, or
+//! plugin bundles that differ from the installed ones. Each release lists both
+//! in its `version.json` asset (`web/tools/bundle-plugins.ts`).
 //!
-//! Plugin updates download each changed `plugins/<name>.js`, or
-//! `plugins/<name>.wasm` where `version.json` lists one in `wasm_plugins`,
+//! Every file a channel serves is an asset of one GitHub release of Ember's
+//! repository, so names are flat: plugin updates download each changed
+//! `<name>.js`, or `<name>.wasm` where `version.json` lists one in `wasm_plugins`,
 //! verify its CRC-32 against `version.json` and hot-reload it. A loader
 //! update is the platform's ([`crate::Platform::update_loader`]).
 
@@ -40,32 +41,36 @@ use crate::{
 };
 /// This build's version, `<UTC commit date>-<short hash>` (`build.rs`).
 pub const VERSION: &str = env!("PHOENIX_VERSION");
-pub const SITE: &str = "https://sunbird.tools/";
-/// The stable channel's assets. Every channel's URL is built from this by
-/// [`Channel::assets`]; use [`assets`] for the running install's.
-pub const ASSETS: &str = "https://assets.sunbird.tools/";
-/// The released Windows launchers. Google Safe Browsing flagged the whole site
-/// for serving them unsigned, so GitHub serves them until they are signed.
-pub const RELEASES: &str = "https://github.com/sunbird-tools/sunbird/releases/latest/download/";
-/// The worker serves `web/discord.json` from main between site releases.
-/// Stable reads it until its archive holds a `discord.json`
-/// ([`discord_builds`]), and stable phones always do
-/// ([`Channel::android_builds`]).
-pub const DISCORD_BUILDS: &str = "https://update.sunbird.tools/discord.json";
+/// Ember's repository, whose releases carry every channel's files.
+pub const SITE: &str = "https://github.com/Comasss/ember/";
+/// The stable channel's files: the latest release's assets. Use [`assets`]
+/// for the running install's channel.
+pub const ASSETS: &str = "https://github.com/Comasss/ember/releases/latest/download/";
+/// The prerelease channel's files: the assets of the rolling `prerelease`
+/// release, which every push to the `prerelease` branch replaces.
+pub const PRERELEASE_ASSETS: &str =
+   "https://github.com/Comasss/ember/releases/download/prerelease/";
+/// The released Windows launchers, which only the latest stable release
+/// carries.
+pub const RELEASES: &str = ASSETS;
+/// `web/discord.json` on main, which stable reads when its release has no
+/// `discord.json` ([`discord_builds`]).
+pub const DISCORD_BUILDS: &str =
+   "https://raw.githubusercontent.com/Comasss/ember/main/web/discord.json";
 
 /// Where `bundle-plugins.ts` reads the version from the loader the site ships.
 #[used]
 static MARKER: &str = concat!("phoenix-version:", env!("PHOENIX_VERSION"), ";");
 
-/// Where an install takes Ember from. The site serves each channel's
-/// `version.json`, loaders and plugins under its own path, and the launchers
-/// read the same `channel=` line of `launcher.conf` this does.
+/// Where an install takes Ember from. Each channel's `version.json`, loaders
+/// and plugins are the assets of its own release, and the launchers read the
+/// same `channel=` line of `launcher.conf` this does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Channel {
-   /// Releases from `main`, at the site's root.
+   /// Releases from `main`: the latest GitHub release.
    #[default]
    Stable,
-   /// Builds of the `prerelease` branch, under `prerelease/`, with
+   /// Builds of the `prerelease` branch, the `prerelease` release, with
    /// changes before they reach a release.
    Prerelease,
 }
@@ -102,7 +107,7 @@ impl Channel {
    pub fn assets(self) -> String {
       match self {
          Self::Stable => ASSETS.to_owned(),
-         Self::Prerelease => format!("{ASSETS}prerelease/"),
+         Self::Prerelease => PRERELEASE_ASSETS.to_owned(),
       }
    }
 
@@ -111,18 +116,6 @@ impl Channel {
    #[must_use]
    pub fn discord_builds(self) -> String {
       format!("{}discord.json", self.assets())
-   }
-
-   /// Where the channel's phones find the Android build to update Discord
-   /// to. `discord.yml` adds each one it checks against stable's release to
-   /// main's copy between releases, so stable phones read that instead of
-   /// waiting for the next release's.
-   #[must_use]
-   pub fn android_builds(self) -> String {
-      match self {
-         Self::Stable => DISCORD_BUILDS.to_owned(),
-         Self::Prerelease => self.discord_builds(),
-      }
    }
 
    /// The channel this build was published on. Prerelease builds carry
@@ -211,10 +204,9 @@ pub fn discord_builds_of(channel: Channel) -> Result<Vec<u8>, crate::fetch::Fetc
    discord_builds_with(channel, crate::fetch::get)
 }
 
-/// [`discord_builds`] over `get`. Archives built before the channels had
-/// their own (v0.7.1) have none, so stable then takes main's from
-/// [`DISCORD_BUILDS`]. Prerelease never does: main's pins are what it is
-/// meant to move past.
+/// [`discord_builds`] over `get`. A stable release without a `discord.json`
+/// takes main's from [`DISCORD_BUILDS`]. Prerelease never does: main's pins
+/// are what it is meant to move past.
 fn discord_builds_with(
    channel: Channel,
    get: impl Fn(&str) -> Result<Vec<u8>, crate::fetch::FetchError>,
@@ -450,7 +442,7 @@ pub struct Update {
    pub origins:     BTreeMap<String, crate::repos::Download>,
 }
 
-/// A plugin the site offers, as `plugins/index.json` lists it, or one a
+/// A plugin the site offers, as the channel's `index.json` lists it, or one a
 /// repository the user added lists.
 #[derive(Clone, serde::Deserialize, serde::Serialize)]
 pub struct Listed {
@@ -634,7 +626,7 @@ pub fn fetch_catalog() {
       *catalog = Catalog::Loading;
    }
    thread::spawn(|| {
-      let fetched = crate::fetch::get(&format!("{}plugins/index.json", assets()))
+      let fetched = crate::fetch::get(&format!("{}index.json", assets()))
          .map_err(|err| err.to_string())
          .and_then(|body| {
             serde_json::from_slice::<Vec<Listed>>(&body).map_err(|err| err.to_string())
@@ -676,7 +668,7 @@ pub fn install_listed(name: &str) -> Result<crate::installer::Installed, crate::
    }
    let format = item.map_or(Format::Js, |entry| entry.format);
    crate::install(&format!(
-      "{}plugins/{name}.{}",
+      "{}{name}.{}",
       assets(),
       format.extension()
    ))
@@ -874,7 +866,7 @@ pub fn launcher_crcs() -> BTreeMap<String, u32> {
       .clone()
 }
 
-/// Downloads `plugins/<asset>` and checks that it starts with `magic` and
+/// Downloads the channel's `<asset>` and checks that it starts with `magic` and
 /// has CRC-32 `expected_crc`, for files `version.json` lists without a
 /// version marker (the desktop launchers).
 pub fn download_verified(asset: &str, magic: &[u8], expected_crc: u32) -> Result<Vec<u8>, String> {
@@ -883,7 +875,7 @@ pub fn download_verified(asset: &str, magic: &[u8], expected_crc: u32) -> Result
    Ok(bytes)
 }
 
-/// [`download_verified`] from the latest GitHub release instead of the site.
+/// [`download_verified`] from the latest stable release, whatever the channel.
 pub fn download_released(asset: &str, magic: &[u8], expected_crc: u32) -> Result<Vec<u8>, String> {
    let bytes = crate::fetch::get(&format!("{RELEASES}{asset}"))
       .map_err(|err| format!("download {asset}: {err}"))?;
@@ -892,7 +884,7 @@ pub fn download_released(asset: &str, magic: &[u8], expected_crc: u32) -> Result
 }
 
 fn fetch_asset(asset: &str) -> Result<Vec<u8>, String> {
-   crate::fetch::get(&format!("{}plugins/{asset}", assets()))
+   crate::fetch::get(&format!("{}{asset}", assets()))
       .map_err(|err| format!("download {asset}: {err}"))
 }
 
@@ -1276,7 +1268,7 @@ pub fn verify_loader(
    check_crc(asset, expected, bytes)
 }
 
-/// The site's `plugins/<name>.js`, checked against its CRC-32.
+/// The channel's `<name>.js`, checked against its CRC-32.
 pub fn download_plugin(name: &str, expected_crc: Option<u32>) -> Result<String, String> {
    let asset = format!("{name}.js");
    let bytes = fetch_asset(&asset)?;
@@ -1286,7 +1278,7 @@ pub fn download_plugin(name: &str, expected_crc: Option<u32>) -> Result<String, 
    String::from_utf8(bytes).map_err(|err| format!("invalid UTF-8: {err}"))
 }
 
-/// The site's `plugins/<name>.wasm`, checked against its CRC-32.
+/// The channel's `<name>.wasm`, checked against its CRC-32.
 fn download_component(name: &str, expected_crc: Option<u32>) -> Result<Vec<u8>, String> {
    let asset = format!("{name}.wasm");
    let expected = expected_crc.ok_or_else(|| format!("{asset}: version.json lists no CRC-32"))?;
@@ -1660,10 +1652,7 @@ mod tests {
          Channel::Stable
       );
       assert_eq!(Channel::Stable.assets(), ASSETS);
-      assert_eq!(
-         Channel::Prerelease.assets(),
-         "https://assets.sunbird.tools/prerelease/"
-      );
+      assert_eq!(Channel::Prerelease.assets(), PRERELEASE_ASSETS);
    }
 
    #[test]
@@ -1671,16 +1660,11 @@ mod tests {
       use crate::fetch::FetchError;
       assert_eq!(
          Channel::Stable.discord_builds(),
-         "https://assets.sunbird.tools/discord.json"
+         "https://github.com/Comasss/ember/releases/latest/download/discord.json"
       );
       assert_eq!(
          Channel::Prerelease.discord_builds(),
-         "https://assets.sunbird.tools/prerelease/discord.json"
-      );
-      assert_eq!(Channel::Stable.android_builds(), DISCORD_BUILDS);
-      assert_eq!(
-         Channel::Prerelease.android_builds(),
-         "https://assets.sunbird.tools/prerelease/discord.json"
+         "https://github.com/Comasss/ember/releases/download/prerelease/discord.json"
       );
       let asked = Mutex::new(Vec::new());
       // A site that answers `missing` with `status` and every other URL with
@@ -1711,8 +1695,9 @@ mod tests {
          );
          assert_eq!(take(), [url]);
       }
-      // Stable's archive from before it had one.
-      let stable_url: &'static str = "https://assets.sunbird.tools/discord.json";
+      // A stable release without one.
+      let stable_url: &'static str =
+         "https://github.com/Comasss/ember/releases/latest/download/discord.json";
       assert_eq!(
          discord_builds_with(Channel::Stable, site(stable_url, 404)).unwrap(),
          DISCORD_BUILDS.as_bytes()
@@ -1721,7 +1706,8 @@ mod tests {
       // Only a missing copy falls back, and only on stable.
       assert!(discord_builds_with(Channel::Stable, site(stable_url, 503)).is_err());
       assert_eq!(take(), [stable]);
-      let prerelease_url: &'static str = "https://assets.sunbird.tools/prerelease/discord.json";
+      let prerelease_url: &'static str =
+         "https://github.com/Comasss/ember/releases/download/prerelease/discord.json";
       assert!(discord_builds_with(Channel::Prerelease, site(prerelease_url, 404)).is_err());
       assert_eq!(take(), [prerelease]);
    }

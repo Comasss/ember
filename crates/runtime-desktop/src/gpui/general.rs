@@ -31,7 +31,7 @@ use super::{
    register_action,
 };
 
-pub(super) const SERVER_INVITE: &str = "https://discord.gg/HuJbSbZctZ";
+pub(super) const PROJECT_URL: &str = "https://github.com/Comasss/ember";
 
 pub(super) fn render_tab(b: &Builder, mut root: RawDiv) -> RawDiv {
    root = heading(b, root, "Developer");
@@ -216,7 +216,7 @@ pub(super) fn updater_card(b: &Builder) -> RawDiv {
    if let Some(row) = discord_info_row(b) {
       card = b.push_div(b.push_div(card, b.divider()), row);
    }
-   card = b.push_div(b.push_div(card, b.divider()), server_row(b));
+   card = b.push_div(b.push_div(card, b.divider()), project_row(b));
    card
 }
 
@@ -644,15 +644,15 @@ fn discord_info_row(b: &Builder) -> Option<RawDiv> {
    (!line.is_empty()).then(|| b.text_block("Discord", &line))
 }
 
-fn server_row(b: &Builder) -> RawDiv {
+fn project_row(b: &Builder) -> RawDiv {
    b.action_row(
-      "ember-join-server",
-      "Ember Discord Server",
-      "Get help, report bugs, and follow new releases.",
-      "Join Server",
+      "ember-project",
+      "Ember on GitHub",
+      "Report bugs, ask for help, and follow new releases.",
+      "Open GitHub",
       BtnVariant::Secondary,
       BtnSize::Medium,
-      Action::JoinServer,
+      Action::OpenProject,
    )
 }
 

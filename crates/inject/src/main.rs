@@ -104,10 +104,9 @@ mod windows {
    } else {
       "ember-windows-x86_64.exe"
    };
-   const SITE: &str = "https://assets.sunbird.tools";
-   /// The released launchers. Google Safe Browsing flagged the whole site for
-   /// serving them unsigned, so GitHub serves them until they are signed.
-   const RELEASES: &str = "https://github.com/sunbird-tools/sunbird/releases/latest/download";
+   /// Ember's GitHub releases. Every file a channel serves is an asset of one
+   /// release ([`Channel::base`]).
+   const SITE: &str = "https://github.com/Comasss/ember/releases";
    const LOADER_ASSET: &str = if cfg!(target_arch = "aarch64") {
       "phoenix-windows-aarch64.dll"
    } else {
@@ -185,9 +184,9 @@ mod windows {
       fn SendMessageW(window: Handle, message: u32, wparam: usize, lparam: isize) -> isize;
    }
 
-   /// Where the site serves `version.json` and the loaders. `EMBER_SITE`
-   /// points it at a local server for testing; anything else must be https,
-   /// since what it serves is loaded into Discord.
+   /// Where releases serve `version.json` and the loaders. `EMBER_SITE`
+   /// points it at a local server with the same layout for testing; anything
+   /// else must be https, since what it serves is loaded into Discord.
    fn site() -> misstep::Result<String> {
       let site = env::var("EMBER_SITE").unwrap_or_else(|_| SITE.to_owned());
       if !site_allowed(&site) {
@@ -449,11 +448,13 @@ mod windows {
          }
       }
 
-      /// Where `site` serves this channel's `version.json` and `plugins/`.
+      /// Where `site` serves this channel's `version.json`, loaders and
+      /// plugins: the latest release's assets for stable, the rolling
+      /// `prerelease` release's for prerelease.
       fn base(self, site: &str) -> String {
          match self {
-            Self::Stable => site.to_owned(),
-            Self::Prerelease => format!("{site}/prerelease"),
+            Self::Stable => format!("{site}/latest/download"),
+            Self::Prerelease => format!("{site}/download/prerelease"),
          }
       }
 
@@ -1395,7 +1396,7 @@ mod windows {
          if auto
             && !self_updated
             && let Some(expected) = listed_crc(&manifest, LAUNCHER_ASSET)
-            && self_update(&site, &launcher, expected).unwrap_or(false)
+            && self_update(&root, &launcher, expected).unwrap_or(false)
          {
             return Ok(false);
          }
@@ -1404,9 +1405,9 @@ mod windows {
             .as_deref()
             .and_then(|build| crate::loaders::mapped(&manifest, build, PLATFORM));
          let source = if let Some(old) = mapped {
-            // Both channels' site keeps it at its root.
+            // The release that shipped it still carries it.
             Source {
-               url:     format!("{root}/loaders/{}/{LOADER_ASSET}", old.release),
+               url:     format!("{root}/download/{}/{LOADER_ASSET}", old.release),
                version: old.version,
                crc:     old.crc,
             }
@@ -1424,7 +1425,7 @@ mod windows {
                return Ok(true);
             }
             Source {
-               url: format!("{site}/plugins/{LOADER_ASSET}"),
+               url: format!("{site}/{LOADER_ASSET}"),
                version,
                crc: listed_crc(&manifest, LOADER_ASSET)
                   .context("version.json lists no CRC-32 for the loader")?,
@@ -1467,19 +1468,15 @@ mod windows {
       fs::read(dll).is_ok_and(|bytes| bytes.windows(MARK.len()).any(|window| window == MARK))
    }
 
-   /// Replaces `launcher` with the site's when its CRC-32 is not `expected`,
-   /// and starts the new one with this one's arguments. True once it runs.
+   /// Replaces `launcher` with the latest stable release's when its CRC-32 is
+   /// not `expected`, and starts the new one with this one's arguments. True
+   /// once it runs.
    fn self_update(site: &str, launcher: &Path, expected: u32) -> misstep::Result<bool> {
       if crc32fast::hash(&fs::read(launcher)?) == expected {
          return Ok(false);
       }
       let fresh = launcher.with_file_name(format!("ember.exe.{}.new", std::process::id()));
-      // A local test site serves its own launcher.
-      let url = if site == SITE {
-         format!("{RELEASES}/{LAUNCHER_ASSET}")
-      } else {
-         format!("{site}/plugins/{LAUNCHER_ASSET}")
-      };
+      let url = format!("{site}/latest/download/{LAUNCHER_ASSET}");
       let installed = crate::http::download(&url, &fresh, Duration::from_secs(60)).and_then(|()| {
          if !is_launcher(&fs::read(&fresh)?, expected) {
             misstep::bail!("the downloaded ember.exe is not the one version.json lists");
@@ -1775,10 +1772,10 @@ mod windows {
             super::with_channel("onboarded=true\nchannel=stable\n", Channel::Prerelease),
             "onboarded=true\nchannel=prerelease\n"
          );
-         assert_eq!(Channel::Stable.base("https://a.test"), "https://a.test");
+         assert_eq!(Channel::Stable.base("https://a.test"), "https://a.test/latest/download");
          assert_eq!(
             Channel::Prerelease.base("https://a.test"),
-            "https://a.test/prerelease"
+            "https://a.test/download/prerelease"
          );
          assert_eq!(
             Channel::of_version("2026.12.07.1200-abc1234-pre.3"),
@@ -1851,7 +1848,7 @@ mod windows {
       #[test]
       fn allows_https_or_localhost_sites() {
          for ok in [
-            "https://assets.sunbird.tools",
+            "https://github.com/Comasss/ember/releases",
             "http://127.0.0.1:8765",
             "http://localhost",
             "http://localhost/x",
@@ -1859,7 +1856,7 @@ mod windows {
             assert!(super::site_allowed(ok), "{ok}");
          }
          for bad in [
-            "http://assets.sunbird.tools",
+            "http://github.com/Comasss/ember/releases",
             "http://localhost.evil.com",
             "http://127.0.0.1.evil.com",
             "ftp://x",
