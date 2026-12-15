@@ -87,7 +87,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | Plugin | What it does | Platforms |
 |---|---|---|
 | [`always-expand-roles`](plugins/always-expand-roles) | Always expands the role list in profile popouts (Desktop) | desktop |
-| [`always-super`](plugins/always-super) | Sends every reaction you add as a super reaction | all |
+| [`always-super`](plugins/always-super) | Sends every reaction you add as a super reaction. Requires Nitro | all |
 | [`anonymise-file-names`](plugins/anonymise-file-names) | Anonymises filenames of uploaded attachments while keeping their extensions | all |
 | [`bigger-stream-preview`](plugins/bigger-stream-preview) | Opens the preview of someone's stream full size from the menu on them (Desktop) | desktop |
 | [`block-keywords`](plugins/block-keywords) | Hides messages containing words or patterns you choose | all |

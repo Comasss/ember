@@ -326,8 +326,8 @@ struct AlwaysSuper;
 #[ember_sdk::plugin(
    settings: Options,
    grants: [discord_write, gateway],
-   description: "Sends every reaction you add as a super reaction",
-   version: "1.0.1",
+   description: "Sends every reaction you add as a super reaction. Requires Nitro",
+   version: "1.0.2",
    author: "Vimjoyer",
 )]
 impl Plugin for AlwaysSuper {
