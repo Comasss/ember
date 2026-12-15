@@ -1,0 +1,40 @@
+name: live
+# The flake's live-linux-x86_64 check (nix/live.nix): the pinned Linux Discord in a NixOS VM with
+# no network, with the loader and every plugin, signed into plugin-harness's fake Discord and
+# driven by `plugin-harness live`. Nothing reaches Discord or a real account. The Windows and
+# macOS live checks need builders GitHub doesn't offer (a Validation OS image, Tart guests), so
+# they run only where those exist.
+on:
+  push:
+    branches: [main, prerelease, "phase*/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux-x86_64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The image's preinstalled SDKs leave too little disk for the Rust builds and the VM.
+      - name: free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: enable kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            system-features = nixos-test benchmark big-parallel kvm
+      - run: nix build .#checks.x86_64-linux.live-linux-x86_64 -L

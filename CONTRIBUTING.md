@@ -10,7 +10,8 @@ Changes land on `main` through GitHub pull requests. Keep one change per commit,
 
 GitHub Actions runs on every push and pull request:
 
-- [`build.yml`](.github/workflows/build.yml) builds the loader for all six desktop targets (Windows, Linux and macOS, each on x86-64 and arm64), the Windows launcher and `sigscan`, runs the host tests, packs every plugin, and evaluates the Nix flake.
+- [`build.yml`](.github/workflows/build.yml) builds the loader for all six desktop targets (Windows, Linux and macOS, each on x86-64 and arm64) and the Windows launcher, runs the host tests, packs every plugin, runs `sigscan check` on both pinned Discord builds of every platform, starts every plugin in the harness on each of them and runs the plugins' scenarios, and evaluates the Nix flake.
+- [`live.yml`](.github/workflows/live.yml) runs the pinned Linux Discord in a VM with the loader and every plugin, signed into the harness's fake Discord (`nix/live.nix`).
 - [`policy.yml`](.github/workflows/policy.yml) runs `scripts/policy-check.sh`, which fails when code touching the early access screen or a tray icon comes back.
 
 ## Releases and prerelease
