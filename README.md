@@ -20,6 +20,38 @@ Ember does not unlock paid features, and no bundled plugin sends your token anyw
 
 Every file comes from Ember's [GitHub releases](https://github.com/Comasss/ember/releases), each with a `SHA256SUMS` you can check it against.
 
+### The installer
+
+Install Discord Phoenix first. Then download the installer for your system from the [latest release](https://github.com/Comasss/ember/releases/latest) and open it:
+
+| System | File |
+| --- | --- |
+| Windows x86-64 / Arm | `ember-installer-windows-x86_64.exe` / `ember-installer-windows-aarch64.exe` |
+| Linux x86-64 / Arm | `ember-installer-linux-x86_64` / `ember-installer-linux-aarch64` |
+| macOS Apple silicon / Intel | `ember-installer-macos-arm64` / `ember-installer-macos-x86_64` |
+
+On Linux and macOS, make it runnable first (`chmod +x ember-installer-*`). macOS asks about a downloaded program the first time: open it from Finder with right-click, then Open.
+
+Pick your Discord Phoenix and the channel, then **Install**. The installer needs no administrator rights and installs for your user only. It never changes Discord's own files: Ember starts Discord with its loader from a launcher of its own.
+
+- **Windows:** `ember.exe` in `%LOCALAPPDATA%\Ember`, Ember shortcuts in the Start Menu and on the Desktop, and an entry in Settings → Apps → Installed apps that uninstalls it.
+- **Linux:** a launcher that starts Discord through `LD_PRELOAD`, and an **Ember** entry in your app menu.
+- **macOS:** `Ember.app` in `~/Applications`, which starts an ad hoc signed copy of Discord Phoenix with Ember loaded.
+
+Before writing anything, the installer checks each download against the release's `SHA256SUMS`, over HTTPS with your system's certificate checks. It copies every file it is about to replace and lists what it wrote in `install.json` in Ember's folder. **Uninstall** puts each of those files back as it was. **Repair** installs again with the saved Discord and channel.
+
+The same file works from a terminal, for scripts and machines without a desktop:
+
+```
+ember-installer --install [--discord <path>] [--channel stable|prerelease] [--yes]
+ember-installer --repair [--yes]
+ember-installer --uninstall [--keep-data] [--yes]
+```
+
+`--keep-data` keeps your plugins and settings for a later install. Without `--yes` it asks before changing anything. It exits with 0 when done, 1 on any other failure, 2 for a wrong command line, 3 when it finds no Discord Phoenix, 4 when a download fails or doesn't match its SHA-256, 5 when Ember isn't installed (for `--uninstall` and `--repair`), and 6 when cancelled or when there is no terminal to ask and no `--yes`. `ember-installer --help` lists them too.
+
+### Without the installer
+
 - **Windows 10 or newer (x86-64 and arm64):** install Discord Phoenix first. Then download `ember-windows-x86_64.exe` (or `ember-windows-aarch64.exe` on Arm) from the [latest release](https://github.com/Comasss/ember/releases/latest) and run it once. It needs no administrator rights: it installs to `%LOCALAPPDATA%\Ember` and adds Ember shortcuts to the Start Menu and Desktop. The launcher starts Discord with Ember loaded, updates itself and the loader from the release on each start, and checks that what it downloads is really an Ember launcher or loader. Downloads use Windows' own HTTP stack, so the system proxy and certificate store apply. SmartScreen may ask about the launcher, where "More info" then "Run anyway" starts it.
 - **Linux (x86-64 and arm64):** run the command below. It lists Discord Phoenix builds with the one Ember supports first, checks the download's SHA-256, installs Discord into `~/.local/opt/discord-phoenix`, and adds **Ember** to your app menu with a launcher that starts Discord through `LD_PRELOAD`. Unpacking needs `brotli` or `node`. Run it again to switch builds.
 - **macOS (Apple silicon and Intel):** quit Discord Phoenix, then run the same command in Terminal with `brotli` or `node` installed. Pick the recommended build and leave "Install Ember for it" selected. Ember is a separate app in your user folder that starts an ad-hoc signed copy of Discord Phoenix with Ember loaded, keeps the copy and loader up to date, and leaves Discord's own app untouched. The copy may ask you to sign in once.
@@ -34,7 +66,7 @@ Phoenix moves quickly while it is in alpha, and Ember hooks its internals. If a 
 
 To try changes before they reach a release, turn on the prerelease channel in Ember's Updater settings, or pass `--channel prerelease` to the launcher.
 
-To remove Ember on Windows, run `%LOCALAPPDATA%\Ember\ember.exe --uninstall`. On Linux or macOS, end the install command with `sh -s -- --uninstall`. That removes Discord Phoenix's folder and keeps your login, then prints the command that removes Ember too:
+To remove Ember, use the installer's **Uninstall**, or Settings → Apps on Windows. Without the installer, run `%LOCALAPPDATA%\Ember\ember.exe --uninstall` on Windows. On Linux or macOS, end the install command with `sh -s -- --uninstall`. That removes Discord Phoenix's folder and keeps your login, then prints the command that removes Ember too:
 
 ```sh
 curl -fsSL https://github.com/Comasss/ember/releases/latest/download/ember-linux.sh | sh -s -- --uninstall
