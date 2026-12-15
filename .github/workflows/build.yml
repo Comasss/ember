@@ -35,27 +35,30 @@ jobs:
           - name: windows-x86_64
             os: windows-latest
             target: x86_64-pc-windows-msvc
-            packages: -p phoenix-loader -p phoenix-inject -p sigscan
+            packages: -p phoenix-loader -p phoenix-inject -p ember-installer -p sigscan
+            test: true
           - name: windows-aarch64
             os: windows-latest
             target: aarch64-pc-windows-msvc
-            packages: -p phoenix-loader -p phoenix-inject
+            packages: -p phoenix-loader -p phoenix-inject -p ember-installer
           - name: linux-x86_64
             os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            packages: -p phoenix-loader
+            packages: -p phoenix-loader -p ember-installer
+            test: true
           - name: linux-aarch64
             os: ubuntu-latest
             target: aarch64-unknown-linux-gnu
-            packages: -p phoenix-loader
+            packages: -p phoenix-loader -p ember-installer
           - name: macos-aarch64
             os: macos-latest
             target: aarch64-apple-darwin
-            packages: -p phoenix-loader -p sigscan
+            packages: -p phoenix-loader -p ember-installer -p sigscan
+            test: true
           - name: macos-x86_64
             os: macos-latest
             target: x86_64-apple-darwin
-            packages: -p phoenix-loader
+            packages: -p phoenix-loader -p ember-installer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,6 +86,14 @@ jobs:
       - name: build
         shell: bash
         run: cargo build --locked --release --target ${{ matrix.target }} ${{ matrix.packages }}
+      # The installer's install and uninstall round trips on this OS. The ignored tests write to
+      # HKEY_CURRENT_USER, which only a throwaway runner should.
+      - name: test the installer
+        if: matrix.test
+        shell: bash
+        run: >-
+          cargo test --locked --release --target ${{ matrix.target }}
+          -p ember-installer -p phoenix-inject -- --include-ignored
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ember-${{ matrix.name }}
@@ -93,6 +104,8 @@ jobs:
             target/${{ matrix.target }}/release/libphoenix.so
             target/${{ matrix.target }}/release/libphoenix.dylib
             target/${{ matrix.target }}/release/phoenix-inject.exe
+            target/${{ matrix.target }}/release/ember-installer
+            target/${{ matrix.target }}/release/ember-installer.exe
             target/${{ matrix.target }}/release/sigscan
             target/${{ matrix.target }}/release/sigscan.exe
 

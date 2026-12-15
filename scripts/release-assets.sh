@@ -34,6 +34,12 @@ take ember-linux-x86_64 libphoenix.so libphoenix-linux-x86_64.so
 take ember-linux-aarch64 libphoenix.so libphoenix-linux-aarch64.so
 take ember-macos-aarch64 libphoenix.dylib libphoenix-macos-arm64.dylib
 take ember-macos-x86_64 libphoenix.dylib libphoenix-macos-x86_64.dylib
+take ember-windows-x86_64 ember-installer.exe ember-installer-windows-x86_64.exe
+take ember-windows-aarch64 ember-installer.exe ember-installer-windows-aarch64.exe
+take ember-linux-x86_64 ember-installer ember-installer-linux-x86_64
+take ember-linux-aarch64 ember-installer ember-installer-linux-aarch64
+take ember-macos-aarch64 ember-installer ember-installer-macos-arm64
+take ember-macos-x86_64 ember-installer ember-installer-macos-x86_64
 for script in ember-linux.sh ember-macos.sh install-discord.sh; do
    cp "$root/scripts/$script" "$plugins/$script"
 done
