@@ -64,6 +64,8 @@
 !docs/phoenix-*.json
 !docs/phoenix-*.md
 !docs/element-rules.md
+!docs/live-test.md
+!docs/installer-testing.md
 
 !wit/
 !wit/*.wit
