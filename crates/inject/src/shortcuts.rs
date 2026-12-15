@@ -216,15 +216,18 @@ fn create(
    )
 }
 
+/// Ember's own Start Menu and Desktop shortcuts, which [`sync`] writes.
+pub fn ember_links() -> misstep::Result<[PathBuf; 2]> {
+   Ok([
+      known_folder(&FOLDER_PROGRAMS)?.join("Ember.lnk"),
+      known_folder(&FOLDER_DESKTOP)?.join("Ember.lnk"),
+   ])
+}
+
 /// The Start Menu and Desktop shortcuts. Adds them when missing, or removes
 /// them.
 pub fn sync(app: &Path, launcher: &Path, remove: bool) -> misstep::Result<()> {
-   let programs = known_folder(&FOLDER_PROGRAMS)?;
-   let desktop = known_folder(&FOLDER_DESKTOP)?;
-   let links = [
-      (programs.join("Ember.lnk"), "", "Discord with Ember"),
-      (desktop.join("Ember.lnk"), "", "Discord with Ember"),
-   ];
+   let links = ember_links()?.map(|lnk| (lnk, "", "Discord with Ember"));
    let icon = crate::discord::client(app).unwrap_or_else(|| app.join("Discord.exe"));
    if remove {
       for (lnk, ..) in &links {
