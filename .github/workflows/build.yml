@@ -1,0 +1,99 @@
+name: build
+# Builds the loader, the Windows launcher and sigscan for every desktop target,
+# and runs the host tests that need no Discord binary. Arm targets are
+# cross-built from x86-64 hosts.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+jobs:
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            packages: -p phoenix-loader -p phoenix-inject -p sigscan
+          - name: windows-aarch64
+            os: windows-latest
+            target: aarch64-pc-windows-msvc
+            packages: -p phoenix-loader -p phoenix-inject
+          - name: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            packages: -p phoenix-loader -p sigscan -p plugin-harness -p stand-in
+          - name: linux-aarch64
+            os: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            packages: -p phoenix-loader
+          - name: macos-aarch64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            packages: -p phoenix-loader -p sigscan
+          - name: macos-x86_64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            packages: -p phoenix-loader
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # ShadowHook builds with clang-cl, which the image ships off PATH.
+      - if: runner.os == 'Windows'
+        shell: bash
+        run: echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
+      - if: matrix.target == 'aarch64-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          {
+            echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc"
+            echo "CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc"
+            echo "CXX_aarch64_unknown_linux_gnu=aarch64-linux-gnu-g++"
+          } >> "$GITHUB_ENV"
+      - name: build
+        shell: bash
+        run: cargo build --locked --release --target ${{ matrix.target }} ${{ matrix.packages }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ember-${{ matrix.name }}
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            target/${{ matrix.target }}/release/phoenix.dll
+            target/${{ matrix.target }}/release/libphoenix.so
+            target/${{ matrix.target }}/release/libphoenix.dylib
+            target/${{ matrix.target }}/release/phoenix-inject.exe
+            target/${{ matrix.target }}/release/sigscan
+            target/${{ matrix.target }}/release/sigscan.exe
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo test --locked -p phoenix-wire -p phoenix-ui-desktop -p phoenix-themes -p phoenix-hook -p phoenix-sigs -p phoenix-runtime-desktop
