@@ -96,9 +96,9 @@ extern "C" fn init() {
    }
 }
 
-/// Hooks Discord before its own code runs, since Desktop Phoenix settles on
-/// the access gate and reads its HTTP vtables in its first frames, then starts
-/// phoenix on a thread.
+/// Hooks Discord before its own code runs, since Desktop Phoenix reads its
+/// gateway registry and HTTP vtables in its first frames, then starts phoenix
+/// on a thread.
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn desktop() {
    logging();
@@ -106,15 +106,6 @@ fn desktop() {
    windows::name_timezone();
    #[cfg(target_os = "linux")]
    linux::name_timezone();
-   if env::var_os("SUNBIRD_GATE_ONLY").is_some() {
-      let gate_only = || phoenix_runtime_desktop::open_gate_only(&home());
-      match panic::catch_unwind(AssertUnwindSafe(gate_only)) {
-         Ok(Ok(())) => log::info!("SUNBIRD_GATE_ONLY: only the access gate is open"),
-         Ok(Err(err)) => log::error!("phoenix could not open the access gate: {err}"),
-         Err(_) => log::error!("phoenix panicked while opening the access gate"),
-      }
-      return;
-   }
    let started = std::time::Instant::now();
    match panic::catch_unwind(AssertUnwindSafe(|| {
       phoenix_runtime_desktop::prepare(&home())

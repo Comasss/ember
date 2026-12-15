@@ -1,4 +1,4 @@
-//! phoenix on Desktop Phoenix: the access gate, the HTTP transport hooks, the
+//! phoenix on Desktop Phoenix: the HTTP transport hooks, the
 //! Sunbird pages in User Settings, message accessories, member list
 //! decorations and the tray.
 
@@ -12,7 +12,7 @@ mod builtins;
 mod cache;
 mod call_buttons;
 mod call_idle;
-mod channel_gate;
+mod channel_switch;
 mod channels;
 mod clients;
 mod codecs;
@@ -476,9 +476,8 @@ static PREPARED: Mutex<Option<(Image<'static>, &'static GatewayRegistry)>> = Mut
 /// loader lock, since indexing joins threads) or the constructor on Linux and
 /// macOS, before its own code runs.
 ///
-/// Desktop Phoenix settles on the access gate in its first frames and stops
-/// reading the gateway registry and HTTP vtables once started, so hooks swapped
-/// later from [`start`]'s thread never run. [`start`] picks up what this
+/// Desktop Phoenix stops reading the gateway registry and HTTP vtables once
+/// started, so hooks swapped later from [`start`]'s thread never run. [`start`] picks up what this
 /// hooked.
 #[expect(clippy::too_many_lines, reason = "one line per feature, in install order")]
 pub fn prepare(home: &Path) -> Result<(), Error> {
@@ -493,8 +492,11 @@ pub fn prepare(home: &Path) -> Result<(), Error> {
    located::load(&image, home);
    let ix = located::LazyIndex::new(&image);
    located::prefetch(&ix);
-   critical("access_gate", open_access_gate(&image, &ix));
-   open_gate_extras(&image, &ix);
+   // Linux's webviews have no frame to order under.
+   #[cfg(target_os = "macos")]
+   if !X86_CODE {
+      health::feature("webview_pages", || keep_pages_over_frame(&image, &ix));
+   }
    match config::read(home) {
       Some(config) if config.patch_build_expiry => {
          feature("build_expiry", || remove_build_expiry(&image, &ix));
@@ -658,27 +660,6 @@ pub fn prepare(home: &Path) -> Result<(), Error> {
    Ok(())
 }
 
-/// Opens the access gate for testing Discord without the plugin runtime.
-pub fn open_gate_only(home: &Path) -> Result<(), Error> {
-   phoenix_runtime::set_platform(&Desktop);
-   let image = phoenix_runtime::target()?;
-   let ix = located::LazyIndex::new(&image);
-   let _ = open_access_gate(&image, &ix);
-   open_gate_extras(&image, &ix);
-   match config::read(home) {
-      Some(config) if config.patch_build_expiry => {
-         remove_build_expiry(&image, &ix);
-      },
-      Some(_) => {},
-      None => log::warn!(
-         "launcher.conf exists but cannot be read, leaving build expiry as shipped"
-      ),
-   }
-   #[cfg(windows)]
-   restart::install(&image);
-   Ok(())
-}
-
 /// Starts phoenix inside Desktop Phoenix, on what [`prepare`] hooked.
 pub fn start(home: PathBuf, bundled: Vec<Plugin>) -> Result<Started, Error> {
    safe_mode::begin(&home);
@@ -709,89 +690,12 @@ pub fn start(home: PathBuf, bundled: Vec<Plugin>) -> Result<Started, Error> {
    started
 }
 
-/// Desktop Phoenix shows "This app isn't available for your account" from
-/// `libdiscord_ops_surfaces::client_access::ClientAccessGate`, and blocks the
-/// login on it. One function reads it (1 blocked, 2 no gate, also what a
-/// missing value reads as), and the gate is only considered while it is not 2:
-/// its small caller is `signed_in && access(..) != 2`. This makes it return 2.
-/// Discord settles on the gate within its first frames, so the loader calls
-/// this from `DllMain` or the constructor, before Discord's own code.
-fn open_access_gate(
-   image: &Image<'static>,
-   ix: &crate::located::LazyIndex<'_>,
-) -> Result<(), String> {
-   /// `mov al, 2; ret`
-   const ALLOWED: [u8; 3] = [0xB0, 0x02, 0xC3];
-
-   let allowed = if X86_CODE {
-      &ALLOWED[..]
-   } else {
-      &phoenix_sigs::locate::NO_GATE[..]
-   };
-   let access = located::ACCESS_GATE
-      .get(ix)
-      .inspect_err(|err| log::warn!("access gate: {err}, leaving it"))?;
-   // SAFETY: Discord's own code, written from `DllMain` or the constructor
-   // before it runs.
-   match unsafe { image.write_code(access, allowed) } {
-      Ok(()) => {
-         log::info!("access gate: open");
-         Ok(())
-      },
-      Err(err) => {
-         log::error!("access gate: {err}");
-         Err(err.to_string())
-      },
-   }
-}
-
-/// What opens beside the gate: message alerts a gated client drops, and on
-/// macOS the webview stacking hCaptcha needs.
-fn open_gate_extras(image: &Image<'static>, ix: &located::LazyIndex<'_>) {
-   health::feature("notification_gate", || close_enforced(image, ix));
-   // Linux's webviews have no frame to order under.
-   #[cfg(target_os = "macos")]
-   if !X86_CODE {
-      health::feature("webview_pages", || keep_pages_over_frame(image, ix));
-   }
-}
-
-/// Makes `client_access::enforced` answer false, so no check drops message
-/// alerts for a gated account, notifications and their sounds included.
-/// Builds that inline it get each inlined test's branch rewritten instead.
-fn close_enforced(image: &Image<'static>, ix: &located::LazyIndex<'_>) {
-   use phoenix_sigs::locate::{RETURN_FALSE, X86_RETURN_FALSE, apply_all};
-   let answer: &[u8] = if X86_CODE { &X86_RETURN_FALSE } else { &RETURN_FALSE };
-   let enforced = located::get("locate::access_enforced", || {
-      phoenix_sigs::locate::access_enforced(ix).map(|func| func.start)
-   });
-   let written = enforced.map_or_else(
-      |_| {
-         located::get("locate::access_enforced_inline", || {
-            phoenix_sigs::locate::access_enforced_inline(ix)
-         })
-         .map_err(|err| format!("{err}, message alerts stay off"))
-         // SAFETY: each patch rewrites one branch, and a thread at it takes
-         // either path, both of which Discord runs.
-         .and_then(|patches| {
-            unsafe { apply_all(image, &patches, true) }.map_err(|err| err.to_string())
-         })
-      },
-      // SAFETY: as for the access function in `open_access_gate`.
-      |at| unsafe { image.write_code(at, answer) }.map_err(|err| err.to_string()),
-   );
-   match written {
-      Ok(()) => log::info!("access gate: not enforced, message alerts are on"),
-      Err(err) => log::warn!("access gate: {err}"),
-   }
-}
-
 /// Keeps macOS embedded webviews above `GPUIView` so mouse clicks reach
 /// interactive modals like hCaptcha (release builds ignore
 /// `LIBDISCORD_MAC_PAGES_OVER_FRAME`).
 #[cfg(target_os = "macos")]
 fn keep_pages_over_frame(image: &Image<'static>, ix: &located::LazyIndex<'_>) {
-   use phoenix_sigs::locate::macos::PagesGate;
+   use phoenix_sigs::locate::macos::PagesUnderFrame;
 
    let gate = match located::get("macos::pages_under_frame", || {
       phoenix_sigs::locate::macos::pages_under_frame(ix)
@@ -804,10 +708,10 @@ fn keep_pages_over_frame(image: &Image<'static>, ix: &located::LazyIndex<'_>) {
    };
    let written = match &gate {
       // SAFETY: Discord's own code, written from the constructor before it runs.
-      PagesGate::Func(func) => unsafe {
+      PagesUnderFrame::Func(func) => unsafe {
          image.write_code(*func, &phoenix_sigs::locate::RETURN_FALSE)
       },
-      PagesGate::Loads(loads) => loads.iter().try_for_each(|load| {
+      PagesUnderFrame::Loads(loads) => loads.iter().try_for_each(|load| {
          let zero = (0x5280_0000_u32 | u32::from(load.reg)).to_le_bytes();
          // SAFETY: as above, `mov w{reg}, #0` in place of the gate byte's `ldrb`.
          unsafe { image.write_code(load.at, &zero) }
@@ -1632,7 +1536,7 @@ impl Platform for Desktop {
                .is_some();
             if !waiting {
                std::thread::spawn(|| {
-                  notices::wait_ready(channel_gate::BANNER_WAIT);
+                  notices::wait_ready(channel_switch::BANNER_WAIT);
                   let pending = PENDING.lock().unwrap_or_else(PoisonError::into_inner).take();
                   if let Some((notice, body)) = pending
                      && notices::show(notice).is_none()

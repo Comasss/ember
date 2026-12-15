@@ -29,8 +29,8 @@ pub fn check() {
    #[cfg(target_os = "linux")]
    record_appimage();
    // Prerelease asks for its own pin, whatever stable offered before.
-   if crate::channel_gate::on_prerelease() {
-      crate::channel_gate::check_on_start();
+   if crate::channel_switch::on_prerelease() {
+      crate::channel_switch::check_on_start();
       return;
    }
    #[cfg(any(windows, target_os = "linux"))]
@@ -155,7 +155,7 @@ fn actions(
       actions.push(NoticeAction::new(
          "Switch to Prerelease",
          true,
-         crate::channel_gate::switch_to_prerelease,
+         crate::channel_switch::switch_to_prerelease,
       ));
    }
    #[cfg(any(windows, target_os = "linux"))]

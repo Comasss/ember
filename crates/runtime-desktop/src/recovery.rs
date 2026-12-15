@@ -98,8 +98,8 @@ fn run() {
          TITLE,
          &format!(
             "Sunbird {VERSION} is already the latest release. Discord likely updated before a \
-             Sunbird build for it shipped.\n\nUntil one does, start Sunbird in access-gate-only \
-             mode (--gate-only) to use Discord without plugins, or wait for an update."
+             Sunbird build for it shipped.\n\nUntil one does, start Discord directly from its \
+             install folder to use it without plugins, or wait for an update."
          ),
       );
       return;

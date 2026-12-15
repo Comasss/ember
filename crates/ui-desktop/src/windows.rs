@@ -1007,7 +1007,7 @@ fn claim_links() -> Result<(), Error> {
 
 /// Sends Discord's own start-at-login entry through the launcher. Discord's
 /// "open on startup" switch writes a Run value naming its exe, which starts it
-/// at login without Sunbird, behind the access gate. Where Sunbird's own entry
+/// at login without Sunbird. Where Sunbird's own entry
 /// exists the value is deleted instead, so login never starts Discord twice.
 fn claim_startup() -> Result<(), Error> {
    let launcher = installed_launcher()?.display().to_string();

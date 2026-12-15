@@ -1018,21 +1018,8 @@ mod windows {
       let Some(app) = discord_app(&local, &home, asked_app, installing, asked)? else {
          return Ok(());
       };
-      let mut no_runtime = false;
-      while args
-         .next_if(|arg| arg == "--no-runtime" || arg == "--gate-only")
-         .is_some()
-      {
-         no_runtime = true;
-      }
       let exe = phoenix_exe(&app)?;
       let explicit = args.next_if(|arg| is_dll(arg));
-      while args
-         .next_if(|arg| arg == "--no-runtime" || arg == "--gate-only")
-         .is_some()
-      {
-         no_runtime = true;
-      }
       let launcher = if explicit.is_some() {
          env::current_exe()?
       } else {
@@ -1057,18 +1044,11 @@ mod windows {
       if !open.is_empty() {
          let dll_name = dll.file_name().unwrap_or_default();
          let with_sunbird = open.iter().any(|&(_, pid)| has_module(pid, dll_name));
-         let restart = if no_runtime {
-            ask(
-               "Discord is already running.\n\nRestart it without the Sunbird plugin runtime? A \
-                call you are in will end.",
-            )
-         } else {
-            !with_sunbird
-               && ask(
-                  "Discord is already running without Sunbird.\n\nRestart it with Sunbird? A call \
-                   you are in will end.",
-               )
-         };
+         let restart = !with_sunbird
+            && ask(
+               "Discord is already running without Sunbird.\n\nRestart it with Sunbird? A call \
+                you are in will end.",
+            );
          for &(process, _) in &open {
             if restart {
                // SAFETY: opened with TERMINATE by `running`.
@@ -1097,7 +1077,7 @@ mod windows {
       }
       // An update may have renamed the executable.
       let exe = crate::discord::client(&app).unwrap_or(exe);
-      set_restart_env(&launcher, explicit.as_ref().map(|_| dll.as_path()), no_runtime);
+      set_restart_env(&launcher, explicit.as_ref().map(|_| dll.as_path()));
       launch(&exe, &app, &dll, &args).context(
          "Sunbird couldn't start Discord. If an antivirus blocked it, allow Sunbird and open it \
           again.",
@@ -1255,11 +1235,8 @@ mod windows {
       );
    }
 
-   fn set_restart_env(launcher: &Path, explicit_dll: Option<&Path>, no_runtime: bool) {
+   fn set_restart_env(launcher: &Path, explicit_dll: Option<&Path>) {
       let mut restart_args = Vec::new();
-      if no_runtime {
-         restart_args.extend("--no-runtime ".encode_utf16());
-      }
       if let Some(dll) = explicit_dll {
          append_quoted(&mut restart_args, dll.as_os_str());
          restart_args.push(u16::from(b' '));
@@ -1270,9 +1247,6 @@ mod windows {
       unsafe {
          env::set_var("SUNBIRD_RESTART_EXE", launcher);
          env::set_var("SUNBIRD_RESTART_ARGS", OsString::from_wide(&restart_args));
-         if no_runtime {
-            env::set_var("SUNBIRD_GATE_ONLY", "1");
-         }
       }
    }
 
@@ -1405,7 +1379,7 @@ mod windows {
          // the user deleted stays deleted until they run the installer again.
          let _ = crate::shortcuts::sync(app, &launcher, false);
       }
-      // Discord's own shortcuts start it at the access gate while this fails.
+      // Discord's own shortcuts start it without Sunbird while this fails.
       // Routed shortcuts start the saved install, so only its are routed.
       if saved_app(home).as_deref() == Some(app) {
          let _ = crate::shortcuts::route(app, &launcher);
@@ -1629,8 +1603,8 @@ mod windows {
          return Err(err);
       }
       // A captive portal, a wrong deploy or a cut-off transfer still writes
-      // its body here, and Discord then can't load it and shows the access
-      // gate with no error.
+      // its body here, and Discord then can't load it and starts without
+      // Sunbird, with no error.
       if !fs::read(&fresh).is_ok_and(|bytes| is_loader(&bytes, expected)) {
          let _ = fs::remove_file(&fresh);
          misstep::bail!("the downloaded phoenix.dll doesn't match the one version.json lists");

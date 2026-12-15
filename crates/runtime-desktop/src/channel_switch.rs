@@ -214,7 +214,7 @@ const fn discard_staged() {}
 
 /// Where the switch is, for the Updater tab.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub enum Gate {
+pub enum Phase {
    #[default]
    Idle,
    /// Reading prerelease's pins.
@@ -233,7 +233,7 @@ pub enum Gate {
    Note(String),
 }
 
-impl Gate {
+impl Phase {
    /// Whether a switch to prerelease is waiting on the user or a download.
    #[must_use]
    pub const fn pending(&self) -> bool {
@@ -241,25 +241,25 @@ impl Gate {
    }
 }
 
-/// The gate and a count bumped on every change from the user, so a check
+/// The phase and a count bumped on every change from the user, so a check
 /// that finishes after a cancel is dropped.
-static GATE: Mutex<(u64, Gate)> = Mutex::new((0, Gate::Idle));
+static PHASE: Mutex<(u64, Phase)> = Mutex::new((0, Phase::Idle));
 
-fn lock() -> MutexGuard<'static, (u64, Gate)> {
-   GATE.lock().unwrap_or_else(PoisonError::into_inner)
+fn lock() -> MutexGuard<'static, (u64, Phase)> {
+   PHASE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[must_use]
-pub fn gate() -> Gate {
+pub fn phase() -> Phase {
    lock().1.clone()
 }
 
 /// Starts a new step, which outdates any check still running.
-fn start(gate: Gate) -> u64 {
+fn start(phase: Phase) -> u64 {
    let generation = {
       let mut state = lock();
       state.0 += 1;
-      state.1 = gate;
+      state.1 = phase;
       state.0
    };
    phoenix_runtime::refresh_settings();
@@ -267,13 +267,13 @@ fn start(gate: Gate) -> u64 {
 }
 
 /// Moves `generation`'s step on, unless the user started another since.
-fn advance(generation: u64, gate: Gate) -> bool {
+fn advance(generation: u64, phase: Phase) -> bool {
    {
       let mut state = lock();
       if state.0 != generation {
          return false;
       }
-      state.1 = gate;
+      state.1 = phase;
    }
    phoenix_runtime::refresh_settings();
    true
@@ -283,14 +283,14 @@ fn advance(generation: u64, gate: Gate) -> bool {
 pub fn request(target: Channel) {
    let chosen = crate::config::load().channel;
    if target == Channel::Stable {
-      if gate().pending() {
+      if phase().pending() {
          cancel();
          return;
       }
       if chosen == Channel::Stable {
          return;
       }
-      let generation = start(Gate::Idle);
+      let generation = start(Phase::Idle);
       thread::spawn(move || back_to_stable(generation));
       return;
    }
@@ -299,12 +299,12 @@ pub fn request(target: Channel) {
    }
    #[cfg(any(windows, target_os = "linux"))]
    if crate::discord_update::busy() {
-      start(Gate::Refused(
+      start(Phase::Refused(
          "A Discord download is running. Turn this on again once it's done.".to_owned(),
       ));
       return;
    }
-   let generation = start(Gate::Checking);
+   let generation = start(Phase::Checking);
    thread::spawn(move || {
       let pins = discord_pins::fetch_for(target);
       let installed = crate::discord_version::installed();
@@ -330,32 +330,32 @@ fn apply(generation: u64, target: Channel, verdict: Verdict) {
    }
    match verdict {
       Verdict::Switch => {
-         let gate = crate::config::save_channel(target)
-            .map_or_else(|err| Gate::Refused(not_saved(&err)), |()| Gate::Idle);
-         advance(generation, gate);
+         let phase = crate::config::save_channel(target)
+            .map_or_else(|err| Phase::Refused(not_saved(&err)), |()| Phase::Idle);
+         advance(generation, phase);
       },
       Verdict::SwitchStaged { pin } => {
-         let gate = crate::config::save_channel(target).map_or_else(
-            |err| Gate::Refused(not_saved(&err)),
-            |()| Gate::Note(format!("Discord {pin} is downloaded. Restart Discord to install it.")),
+         let phase = crate::config::save_channel(target).map_or_else(
+            |err| Phase::Refused(not_saved(&err)),
+            |()| Phase::Note(format!("Discord {pin} is downloaded. Restart Discord to install it.")),
          );
-         advance(generation, gate);
+         advance(generation, phase);
       },
       Verdict::SwitchUntested { pin } => {
-         let gate = crate::config::save_channel(target).map_or_else(
-            |err| Gate::Refused(not_saved(&err)),
-            |()| Gate::Note(untested_stable(&pin)),
+         let phase = crate::config::save_channel(target).map_or_else(
+            |err| Phase::Refused(not_saved(&err)),
+            |()| Phase::Note(untested_stable(&pin)),
          );
-         advance(generation, gate);
+         advance(generation, phase);
       },
       Verdict::Download(pin) => {
          let (title, body) = offer_text(&pin);
-         if advance(generation, Gate::Offer(pin)) {
+         if advance(generation, Phase::Offer(pin)) {
             ask_download(&title, &body);
          }
       },
       Verdict::Refuse(why) => {
-         advance(generation, Gate::Refused(why));
+         advance(generation, Phase::Refused(why));
       },
    }
 }
@@ -409,7 +409,7 @@ const fn ask_download(_title: &str, _body: &str) {}
 
 /// Downloads the build the switch offered.
 pub fn download() {
-   let (generation, Gate::Offer(pin)) = ({
+   let (generation, Phase::Offer(pin)) = ({
       let state = lock();
       (state.0, state.1.clone())
    }) else {
@@ -417,12 +417,12 @@ pub fn download() {
    };
    #[cfg(any(windows, target_os = "linux"))]
    {
-      advance(generation, Gate::Staging(pin.clone()));
+      advance(generation, Phase::Staging(pin.clone()));
       let distro = crate::discord_update::Distro::pinned(pin, Some(Channel::Prerelease));
       if !crate::discord_update::download_distro(distro) {
          advance(
             generation,
-            Gate::Refused("A Discord download is running. Try again once it's done.".to_owned()),
+            Phase::Refused("A Discord download is running. Try again once it's done.".to_owned()),
          );
       }
    }
@@ -433,11 +433,11 @@ pub fn download() {
 /// Stops a switch to prerelease before it happens. A download stops at its
 /// next chunk and reports back through [`staged`].
 pub fn cancel() {
-   match gate() {
+   match phase() {
       #[cfg(any(windows, target_os = "linux"))]
-      Gate::Staging(_) => crate::discord_update::cancel(),
-      Gate::Checking | Gate::Offer(_) | Gate::Refused(_) | Gate::Note(_) => {
-         start(Gate::Idle);
+      Phase::Staging(_) => crate::discord_update::cancel(),
+      Phase::Checking | Phase::Offer(_) | Phase::Refused(_) | Phase::Note(_) => {
+         start(Phase::Idle);
       },
       _ => {},
    }
@@ -448,11 +448,11 @@ pub fn cancel() {
 #[cfg(any(windows, target_os = "linux"))]
 pub fn staged(channel: Channel, version: &str, result: &Result<(), String>, canceled: bool) {
    let generation = lock().0;
-   let gate = match result {
+   let phase = match result {
       Ok(()) => {
          match crate::config::save_channel(channel) {
             Ok(()) => {
-               Gate::Note(format!(
+               Phase::Note(format!(
                   "Discord {version} is downloaded. Restart Discord to install it with Sunbird {}.",
                   channel.label()
                ))
@@ -461,25 +461,25 @@ pub fn staged(channel: Channel, version: &str, result: &Result<(), String>, canc
                // Installing it without the channel would put the stable
                // loader on a build it isn't tested with.
                discard_staged();
-               Gate::Refused(format!("{} The download was removed.", not_saved(&err)))
+               Phase::Refused(format!("{} The download was removed.", not_saved(&err)))
             },
          }
       },
-      Err(_) if canceled => Gate::Idle,
+      Err(_) if canceled => Phase::Idle,
       Err(err) => {
-         Gate::Refused(format!(
+         Phase::Refused(format!(
             "Discord {version} didn't download: {err}. Sunbird stays on Stable."
          ))
       },
    };
-   advance(generation, gate);
+   advance(generation, phase);
 }
 
 /// Saves stable, then removes a build staged for prerelease and says when
 /// stable's pin is older than the installed Discord.
 fn back_to_stable(generation: u64) {
    if let Err(err) = crate::config::save_channel(Channel::Stable) {
-      advance(generation, Gate::Refused(not_saved(&err)));
+      advance(generation, Phase::Refused(not_saved(&err)));
       return;
    }
    discard_staged();
@@ -492,11 +492,11 @@ fn back_to_stable(generation: u64) {
       updater(),
       is_staged,
    );
-   let gate = match verdict {
-      Verdict::SwitchUntested { pin } => Gate::Note(untested_stable(&pin)),
-      _ => Gate::Idle,
+   let phase = match verdict {
+      Verdict::SwitchUntested { pin } => Phase::Note(untested_stable(&pin)),
+      _ => Phase::Idle,
    };
-   advance(generation, gate);
+   advance(generation, phase);
 }
 
 /// What a prerelease start finds.
@@ -705,7 +705,7 @@ fn switch_from_banner(channel: Channel) {
       phoenix_ui_desktop::toast(&not_saved(&err));
       return;
    }
-   start(Gate::Idle);
+   start(Phase::Idle);
    crate::settings::refresh();
    show(Notice {
       accent: None,

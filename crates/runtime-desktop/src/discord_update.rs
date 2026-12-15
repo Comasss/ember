@@ -112,7 +112,7 @@ pub struct Distro {
    pub size:    u64,
    manual:      bool,
    /// The update channel this build is staged for, which is switched to only
-   /// once it is ready (`channel_gate`).
+   /// once it is ready (`channel_switch`).
    switch:      Option<Channel>,
 }
 
@@ -512,7 +512,7 @@ fn run(distro: Distro) -> Result<(), String> {
    let result = stage(&distro);
    let canceled = CANCEL.load(Ordering::Relaxed);
    if let Some(channel) = distro.switch {
-      crate::channel_gate::staged(channel, &distro.version, &result, canceled);
+      crate::channel_switch::staged(channel, &distro.version, &result, canceled);
    }
    set(match result.clone() {
       // A switch that couldn't be saved discarded the build.

@@ -5,7 +5,6 @@
 #
 #   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh
 #   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- /path/to/Discord.AppImage
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- --no-runtime
 #   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- --uninstall
 #   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- --channel prerelease
 #
@@ -29,7 +28,6 @@ terminal_entry=$HOME/.local/bin/sunbird
 # taskbar Discord's icon while the menu lists Sunbird's own entry.
 entry=$data/applications/com.discord.libdiscord.desktop
 menu_entry=$data/applications/sunbird.desktop
-gate_entry=$data/applications/sunbird-gate-only.desktop
 icon=$data/icons/hicolor/scalable/apps/tools.sunbird.Sunbird.svg
 
 if [ "${1:-}" = --uninstall ]; then
@@ -37,17 +35,15 @@ if [ "${1:-}" = --uninstall ]; then
       rm -f "$terminal_entry"
    fi
    # The login entry Sunbird's settings add (`crates/ui-desktop/src/linux.rs`).
-   rm -rf "$home" "$entry" "$menu_entry" "$gate_entry" "$icon" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/sunbird.desktop"
+   rm -rf "$home" "$entry" "$menu_entry" "$icon" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/sunbird.desktop"
    echo "Sunbird is uninstalled. Discord itself was not changed."
    exit 0
 fi
 
-no_runtime=''
 launcher_only=''
 channel=${SUNBIRD_CHANNEL:-}
 while :; do
    case ${1:-} in
-      --no-runtime | --gate-only) no_runtime=1 ;;
       --launcher-only) launcher_only=1 ;;
       --channel=*) channel=${1#--channel=} ;;
       --channel)
@@ -65,10 +61,6 @@ case $channel in
       exit 1
       ;;
 esac
-# A refresh keeps the menu entry starting without the runtime if it did.
-if [ -n "$launcher_only" ] && grep -qs '^Exec=.* --no-runtime' "$entry" "$menu_entry"; then
-   no_runtime=1
-fi
 
 # What the site serves is loaded into Discord, so only https, or plain http to
 # this machine for testing.
@@ -422,17 +414,13 @@ if [ "\${1:-}" = --update ]; then
    { [ -n "\$version" ] || [ -n "\$kept" ]; } && [ -f "\$home/libphoenix.so" ]
    exit \$?
 fi
-# Without the loader Discord would only show its access gate.
+# Without the loader there is nothing to start Discord with.
 if [ ! -f "\$home/libphoenix.so" ]; then
    msg="Sunbird hasn't been downloaded yet. Check your connection and open Sunbird again."
    command -v notify-send >/dev/null 2>&1 && notify-send -a Sunbird Sunbird "\$msg"
    echo "\$msg" >&2
    exit 1
 fi
-while [ "\${1:-}" = --no-runtime ] || [ "\${1:-}" = --gate-only ]; do
-   export SUNBIRD_GATE_ONLY=1
-   shift
-done
 # A second Discord hands off to the running one and exits, so one running
 # without Sunbird is restarted with it.
 pids= sunbird=
@@ -524,8 +512,6 @@ if [ -L "$terminal_entry" ] && [ "$(readlink "$terminal_entry")" = "$home/sunbir
 else
    echo "Terminal launcher: $home/sunbird"
 fi
-exec_args=
-[ -n "$no_runtime" ] && exec_args=" --no-runtime"
 # The logo in .github/assets on a filled square, so it shows on light and
 # dark panels. Only the menu needs it, so an unwritable icon folder never
 # stops the entries or the loader download.
@@ -546,7 +532,7 @@ cat >"$menu_entry" <<EOF
 Type=Application
 Name=Sunbird
 Comment=Discord with Sunbird
-Exec="$home/sunbird"$exec_args %U
+Exec="$home/sunbird" %U
 Icon=tools.sunbird.Sunbird
 Terminal=false
 Categories=Network;InstantMessaging;
@@ -575,7 +561,7 @@ cat >"$entry" <<EOF
 Type=Application
 Name=Discord
 Comment=Discord with Sunbird
-Exec="$home/sunbird"$exec_args %U
+Exec="$home/sunbird" %U
 Icon=$discord_icon
 StartupWMClass=com.discord.libdiscord
 NoDisplay=true
@@ -583,17 +569,6 @@ Terminal=false
 Categories=Network;InstantMessaging;
 # Kept so a discord:// default saved for this entry still opens Sunbird.
 MimeType=x-scheme-handler/discord;
-EOF
-# For when the plugin runtime crashes on a Discord build it doesn't know yet.
-cat >"$gate_entry" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Sunbird (access gate only)
-Comment=Discord past the access gate, without plugins
-Exec="$home/sunbird" --no-runtime %U
-Icon=tools.sunbird.Sunbird
-Terminal=false
-Categories=Network;InstantMessaging;
 EOF
 command -v update-desktop-database >/dev/null && update-desktop-database "$data/applications" || true
 # The launcher compares this with the site's installer to know when to

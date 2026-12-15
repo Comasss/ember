@@ -174,7 +174,7 @@ mod tests {
    #[test]
    fn sorts_failures_by_kind() {
       let mut health = PatchHealth::default();
-      health.record("access_gate", Kind::Critical, Ok(()));
+      health.record("gpui", Kind::Critical, Ok(()));
       health.record("gateway", Kind::Critical, Err("no registry".to_owned()));
       health.record("badges", Kind::Feature, Err("moved".to_owned()));
       health.record("emoji", Kind::Feature, Ok(()));

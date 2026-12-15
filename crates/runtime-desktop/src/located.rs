@@ -250,9 +250,6 @@ impl<T: Serialize + DeserializeOwned> Prefetch for Locator<T> {
    }
 }
 
-pub static ACCESS_GATE: Locator<usize> = Locator::new("locate::access_gate", |ix| {
-   locate::access_gate(ix).map(|func| func.start)
-});
 pub static BUILD_EXPIRY: Locator<BuildExpiry> =
    Locator::new("build_expiry::state", |ix| build_expiry::state(ix));
 pub static GPUI: Locator<Gpui> = Locator::new("locate::gpui::gpui", |ix| gpui::gpui(ix));
@@ -446,11 +443,10 @@ pub static FOLDER_GRID: Locator<locate::folder_icon::FolderGrid> =
 /// Runs the slowest locators this build has no saved result for on every
 /// core, before any hook changes the code they read, so their call sites find
 /// them saved. Run serially they took most of a 3.3 s cold start on Linux.
-/// The ones reading only the image follow the access gate, which builds the
-/// index, so they run while it builds.
+/// The ones reading only the image run while the first indexed one builds the
+/// index.
 pub fn prefetch(ix: &LazyIndex<'_>) {
    let locators: &[&dyn Prefetch] = &[
-      &ACCESS_GATE,
       #[cfg(any(x86_desktop, arm64_desktop))]
       &COMPOSER_INPUT,
       &TEXT_FIELDS,

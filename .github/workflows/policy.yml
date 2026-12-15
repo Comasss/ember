@@ -1,0 +1,17 @@
+name: policy
+# Hard rules a build can't catch (AGENTS.md): nothing may open or hook
+# Phoenix's early access screen.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/policy-check.sh

@@ -456,9 +456,8 @@ fn explain(ix: &Index<'_>, addr: usize, base: usize) {
 }
 
 /// A crate path only the desktop clients carry, which tells arm64 Desktop
-/// Phoenix from the arm64 mobile clients. Windows arm64 2.0.100901 dropped the
-/// access gate's title, which this test read before.
-const DESKTOP_GATE: &[u8] = b"discord_desktop_chat::";
+/// Phoenix from the arm64 mobile clients.
+const DESKTOP_MARKER: &[u8] = b"discord_desktop_chat::";
 
 /// Locators of one `check`, each on its own thread, printed in the order they
 /// started.
@@ -595,14 +594,6 @@ fn check(
                   None => Err("no http transport".to_owned()),
                }
             });
-            checks.report("access enforced", || {
-               locate::access_enforced(ix)
-                  .map(|func| at(func.start))
-                  .or_else(|_| {
-                     locate::access_enforced_inline(ix)
-                        .map(|patches| format!("inline {patches:x?}"))
-                  })
-            });
             if abi == x86::Abi::SysV && !macho {
                checks.report("va scaler lookup", || {
                   locate::video::va_scaler(ix).map(|skip| at(skip.site))
@@ -685,7 +676,7 @@ fn check(
             });
          },
          // Desktop Phoenix built for arm64, on macOS or Linux.
-         Machine::Aarch64 if !image.find_data(DESKTOP_GATE).is_empty() => {
+         Machine::Aarch64 if !image.find_data(DESKTOP_MARKER).is_empty() => {
             // macOS re-execs itself with its malloc settings; Linux doesn't.
             if macho {
                checks.report("malloc re-exec", || {
@@ -808,20 +799,12 @@ fn check(
                   .and_then(|layout| locate::modal::dismiss(ix, &layout.div))
                   .map(|dismiss| format!("{dismiss:x?}"))
             });
-            checks.report("access enforced", || {
-               phoenix_sigs::locate::access_enforced(ix)
-                  .map(|func| at(func.start))
-                  .or_else(|_| {
-                     phoenix_sigs::locate::access_enforced_inline(ix)
-                        .map(|patches| format!("inline {patches:x?}"))
-                  })
-            });
             if macho {
                checks.report("pages under frame", || {
                   locate::macos::pages_under_frame(ix).map(|found| {
                      match found {
-                        locate::macos::PagesGate::Func(func) => at(func),
-                        loads @ locate::macos::PagesGate::Loads(_) => format!("{loads:x?}"),
+                        locate::macos::PagesUnderFrame::Func(func) => at(func),
+                        loads @ locate::macos::PagesUnderFrame::Loads(_) => format!("{loads:x?}"),
                      }
                   })
                });
@@ -853,10 +836,6 @@ fn check(
                   },
                   ref numbers => Err(format!("{names:?} read as {numbers:?}")),
                }
-            });
-            checks.report("access gate", || {
-               locate::mobile::access_gate(ix)
-                  .map(|[first, second]| format!("{first:#x}, {second:#x}"))
             });
             checks.report("build expiry", || {
                locate::mobile::build_expiry(ix).map(|check| format!("{check:#x}"))
@@ -934,7 +913,7 @@ fn check_build(
    let image = parsed.image();
    let machine = parsed.machine();
    let family = if machine == Machine::X86_64
-      || machine == Machine::Aarch64 && !image.find_data(DESKTOP_GATE).is_empty()
+      || machine == Machine::Aarch64 && !image.find_data(DESKTOP_MARKER).is_empty()
    {
       Family::Desktop
    } else {

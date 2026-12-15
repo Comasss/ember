@@ -44,7 +44,7 @@ pub fn relaunch(ix: &Index<'_>) -> Found<Relaunch> {
 
 /// What keeps webview pages under the window's frame.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum PagesGate {
+pub enum PagesUnderFrame {
    /// `pages_under_frame`, a `bool` function.
    Func(usize),
    /// From 2.0.101557 its lazy static's byte, which each caller reads inline
@@ -64,7 +64,7 @@ pub struct GateLoad {
 /// Release builds ignore `LIBDISCORD_MAC_PAGES_OVER_FRAME`, so callers of the
 /// helper that logs `"webview: ordered under the window's frame"` gate it with
 /// `bl pages_under_frame; tbz w0, #0, ...`, or test its lazy static's byte.
-pub fn pages_under_frame(ix: &Index<'_>) -> Found<PagesGate> {
+pub fn pages_under_frame(ix: &Index<'_>) -> Found<PagesUnderFrame> {
    const LOOKBACK: usize = 8;
 
    let helper = ix
@@ -120,7 +120,7 @@ pub fn pages_under_frame(ix: &Index<'_>) -> Found<PagesGate> {
    funcs.sort_unstable();
    funcs.dedup();
    if loads.is_empty() {
-      return one("pages_under_frame", &funcs).map(PagesGate::Func);
+      return one("pages_under_frame", &funcs).map(PagesUnderFrame::Func);
    }
    let globals = loads
       .iter()
@@ -131,7 +131,7 @@ pub fn pages_under_frame(ix: &Index<'_>) -> Found<PagesGate> {
          "pages_under_frame: {funcs:x?} and lazy reads {loads:x?} gate {sites} calls"
       ));
    }
-   Ok(PagesGate::Loads(
+   Ok(PagesUnderFrame::Loads(
       loads.into_iter().map(|(load, _)| load).collect(),
    ))
 }

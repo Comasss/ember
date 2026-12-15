@@ -657,7 +657,7 @@ enum Action {
    ToggleStaff,
    ToggleDeveloperMode,
    SetStartupSetting(fn(&mut crate::config::LauncherConfig, bool)),
-   /// The Prerelease Channel switch, which `channel_gate` may hold back.
+   /// The Prerelease Channel switch, which `channel_switch` may hold back.
    SetPrerelease,
    ChannelStep(ChannelStep),
    ReloadAll,
@@ -773,7 +773,7 @@ unsafe fn switch_callback(
             crate::settings::refresh();
          },
          Action::SetPrerelease => {
-            crate::channel_gate::request(if on {
+            crate::channel_switch::request(if on {
                phoenix_runtime::update::Channel::Prerelease
             } else {
                phoenix_runtime::update::Channel::Stable
@@ -885,8 +885,8 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
                log::warn!("sunbird: open invite: {err}");
             }
          },
-         Action::ChannelStep(ChannelStep::Download) => crate::channel_gate::download(),
-         Action::ChannelStep(ChannelStep::Cancel) => crate::channel_gate::cancel(),
+         Action::ChannelStep(ChannelStep::Download) => crate::channel_switch::download(),
+         Action::ChannelStep(ChannelStep::Cancel) => crate::channel_switch::cancel(),
          Action::CheckUpdates => update::check_now(),
          Action::ApplyUpdates => update::apply(),
          Action::RestartSunbird => crate::restart_after_update(),

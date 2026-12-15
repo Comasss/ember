@@ -205,7 +205,7 @@ pub(super) fn updater_card(b: &Builder) -> RawDiv {
    #[cfg(any(windows, target_os = "linux"))]
    {
       // A switch to prerelease shows its download under the switch.
-      if !matches!(crate::channel_gate::gate(), crate::channel_gate::Gate::Staging(_)) {
+      if !matches!(crate::channel_switch::phase(), crate::channel_switch::Phase::Staging(_)) {
          card = b.push_div(b.push_div(card, b.divider()), discord_row(b));
       }
       if crate::config::load().developer_mode {
@@ -224,15 +224,15 @@ pub(super) fn updater_card(b: &Builder) -> RawDiv {
 /// loader when it next starts Discord, and this run keeps the channel it
 /// started with until then, so a switch shows a restart. A switch to
 /// prerelease waits for the Discord build prerelease needs
-/// (`channel_gate`), and the switch stays off meanwhile.
+/// (`channel_switch`), and the switch stays off meanwhile.
 fn channel_row(b: &Builder) -> RawDiv {
-   use crate::channel_gate::Gate;
+   use crate::channel_switch::Phase;
 
    let chosen = crate::config::load().channel;
    let active = update::channel();
-   let gate = crate::channel_gate::gate();
-   let desc = match (&gate, chosen, active) {
-      (Gate::Checking, ..) => "Checking which Discord build Prerelease needs...".to_owned(),
+   let phase = crate::channel_switch::phase();
+   let desc = match (&phase, chosen, active) {
+      (Phase::Checking, ..) => "Checking which Discord build Prerelease needs...".to_owned(),
       (_, Channel::Stable, Channel::Stable) => {
          "Get Sunbird builds from the prerelease branch before they reach a release. They can \
           break: if one won't start, run Sunbird's installer or launcher with --channel stable."
@@ -261,7 +261,7 @@ fn channel_row(b: &Builder) -> RawDiv {
    );
    let mut stack = b.v_stack(8.0);
    stack = b.push_div(stack, switch);
-   stack = channel_prompt(b, stack, &gate);
+   stack = channel_prompt(b, stack, &phase);
    if chosen == active {
       return stack;
    }
@@ -296,12 +296,12 @@ fn channel_row(b: &Builder) -> RawDiv {
 }
 
 /// What a switch to prerelease waits on or found, under the switch.
-fn channel_prompt(b: &Builder, mut stack: RawDiv, gate: &crate::channel_gate::Gate) -> RawDiv {
-   use crate::channel_gate::Gate;
+fn channel_prompt(b: &Builder, mut stack: RawDiv, phase: &crate::channel_switch::Phase) -> RawDiv {
+   use crate::channel_switch::Phase;
 
-   match gate {
-      Gate::Offer(pin) => {
-         let (title, body) = crate::channel_gate::offer_text(pin);
+   match phase {
+      Phase::Offer(pin) => {
+         let (title, body) = crate::channel_switch::offer_text(pin);
          stack = b.push_div(stack, b.text_block(&title, &body));
          let mut buttons = b.h_row(8.0, false);
          buttons = b.push_button(
@@ -323,7 +323,7 @@ fn channel_prompt(b: &Builder, mut stack: RawDiv, gate: &crate::channel_gate::Ga
          stack = b.push_div(stack, buttons);
       },
       #[cfg(any(windows, target_os = "linux"))]
-      Gate::Staging(pin) => {
+      Phase::Staging(pin) => {
          let (line, fraction) =
             crate::discord_update::describe(&crate::discord_update::state());
          stack = b.push_div(
@@ -340,10 +340,10 @@ fn channel_prompt(b: &Builder, mut stack: RawDiv, gate: &crate::channel_gate::Ga
          );
          stack = b.push_div(stack, b.progress_bar(fraction.unwrap_or(0.0)));
       },
-      Gate::Refused(why) => {
+      Phase::Refused(why) => {
          stack = b.push_div(stack, b.text_block("Channel not switched", why));
       },
-      Gate::Note(note) => {
+      Phase::Note(note) => {
          stack = b.push_div(stack, b.text_block("Discord", note));
       },
       _ => {},

@@ -28,7 +28,6 @@ param(
    [switch]$NoLaunch,
    [switch]$Test,
    [switch]$Desktop,
-   [switch]$NoRuntime,
    [string]$HotReload,
    [string]$Eval,
    [switch]$Logs,
@@ -354,7 +353,6 @@ if ($Desktop) {
          $outDir = Join-Path $TargetDir $profileName
          $injectArgs = @()
          if ($phoenix.Discord) { $injectArgs += "--discord", $phoenix.Discord }
-         if ($NoRuntime) { $injectArgs += "--no-runtime" }
          # The debug shell otherwise waits for DevTools to open; -Eval and friends need it.
          $env:SUNBIRD_DEVTOOLS = "1"
          $injectArgs += (Join-Path $outDir "phoenix.dll")

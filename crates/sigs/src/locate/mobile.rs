@@ -1,6 +1,5 @@
 //! Locators for the Android and iOS hosts, one Rust tree.
 
-use memchr::memmem;
 use phoenix_hook::arm64::Insn;
 
 use crate::{
@@ -19,206 +18,12 @@ use crate::{
    one,
 };
 
-/// The access gate's two evaluators, which open it when both return
-/// `Some(true)`. They share a body: compare the gate state with 2, read a
-/// flag byte off the first argument, and return 2 (`None`) early.
-pub fn access_gate(ix: &Index<'_>) -> Found<[usize; 2]> {
-   const HEAD: usize = 14;
-   let this = ix.isa.arg(0).ok_or("no first argument register")?;
-   let ret = ix.isa.ret();
-   let shaped = |head: &[Step]| {
-      if !head.iter().any(|step| matches!(step.op, Op::Cmp { value: 2, .. })) {
-         return false;
-      }
-      let mut flags = vec![false; head.len()];
-      flow::walk(ix.isa, head, |at, step, regs| {
-         flags[at] = match step.op {
-            Op::Load { base, size: 1, .. } => base == this,
-            // Past 4095 the flag's offset goes in a register.
-            Op::LoadIndexed {
-               base,
-               index,
-               size: 1,
-               ..
-            } => base == this && matches!(regs[usize::from(index)], flow::Val::Imm(_)),
-            _ => false,
-         };
-      });
-      let mut steps = head.iter().zip(flags);
-      steps.any(|(step, _)| matches!(step.op, Op::Cmp { value: 2, .. }))
-         && steps.any(|(_, flag)| flag)
-         && steps.any(|(step, _)| matches!(step.op, Op::Imm { reg, value: 2 } if reg == ret))
-         && steps.next().map(|(step, _)| step.op) == Some(Op::Ret)
-   };
-   let mut evaluators = ix
-      .heads(HEAD, shaped)
-      .into_iter()
-      .map(|func| func.start)
-      .collect::<Vec<usize>>();
-   evaluators.sort_unstable();
-   match evaluators[..] {
-      [first, second] => Ok([first, second]),
-      _ => {
-         Err(format!(
-            "access gate matched {} evaluators",
-            evaluators.len()
-         ))
-      },
-   }
-}
-
-/// The host's client-access evaluator.
-///
-/// It returns `None` (2) early while the gate state is unset, then reads the
-/// `2026-11-phoenix-app-access` experiment and returns `Some(allowed)`. The
-/// patcher rewrites it to return `Some(true)` on disk, and the Android runtime
-/// hooks it in memory, so this reads the same function on both.
-///
-/// Through 359201 the body loaded the experiment name as a `{ptr, len}` table
-/// slot, 359206 built that slice from the string inline. 359211 looks the
-/// experiment up by id with no load of the name, so the name no longer reaches
-/// the evaluator and [`by_prelude`] matches it by its guard prelude instead.
-pub fn access_evaluator(ix: &Index<'_>) -> Found<usize> {
-   const EXPERIMENT: &[u8] = b"2026-11-phoenix-app-access";
-   let width = ix.image.pointer_width;
-   let mut sites = Vec::new();
-   for string in ix.image.find_data(EXPERIMENT) {
-      let target = (string as u64).to_le_bytes();
-      let slots = ix
-         .image
-         .segments
-         .iter()
-         .filter(|segment| !segment.executable)
-         .flat_map(|segment| {
-            memmem::find_iter(&segment.bytes, &target[..width])
-               .map(|at| segment.addr + at)
-               .collect::<Vec<usize>>()
-         })
-         .filter(|slot| {
-            slot % width == 0 && ix.image.read_usize(slot + width) == Some(EXPERIMENT.len())
-         });
-      for slot in slots {
-         sites.extend(
-            ix.loads_of(slot..slot + 1)
-               .into_iter()
-               .map(|(site, _)| site),
-         );
-      }
-      sites.extend(
-         ix.loads_of(string..string + 1)
-            .into_iter()
-            .map(|(site, _)| site),
-      );
-   }
-   let mut funcs = sites
-      .into_iter()
-      .filter_map(|site| ix.function(site))
-      .filter(|func| returns_none_early(ix, func))
-      .map(|func| func.start)
-      .collect::<Vec<usize>>();
-   funcs.sort_unstable();
-   funcs.dedup();
-   match funcs[..] {
-      [func] => Ok(func),
-      [] => by_prelude(ix),
-      _ => Err(format!("access evaluator matched {} functions", funcs.len())),
-   }
-}
-
-/// Finds the client-access evaluator by shape for builds whose evaluator no
-/// longer loads the experiment name (359211 and later).
-///
-/// A small dispatcher enters on the gate-state guard, forwards to the evaluator,
-/// and maps its result. The evaluator opens with a frame push, does the
-/// experiment lookup, and returns `None` while the gate state is unset, so the
-/// dispatcher's entry guard finds the dispatcher and its one call names the
-/// evaluator. The patcher's on-disk rewrite and the runtime hook both target the
-/// evaluator, matching what the name anchor returned on earlier builds. The call
-/// is read off the dispatcher's own steps, since a patched APK's evaluator opens
-/// with `mov w0, #1; ret` and [`Func::calls`] drops that as an outlined stub.
-fn by_prelude(ix: &Index<'_>) -> Found<usize> {
-   let arg0 = ix.isa.arg(0).ok_or("no first argument register")?;
-   // Thumb leaves its compares undecoded, so the arm64 override check (`cmn x,
-   // #1`, a compare with the wrapped -1) has no Thumb counterpart here.
-   let entry_guard = move |steps: &[Step]| match ix.isa {
-      Isa::Aarch64 => {
-         let gate = matches!(steps.first().map(|step| step.op), Some(Op::Load { base, size: 8, .. }) if base == arg0)
-            && matches!(steps.get(1).map(|step| step.op), Some(Op::Cmp { value: 2, .. }))
-            && matches!(steps.get(2).map(|step| step.op), Some(Op::Branch(_)));
-         let over = steps.windows(2).any(|pair| {
-            matches!(pair[0].op, Op::Cmp { value, .. } if value == u64::MAX)
-               && matches!(pair[1].op, Op::Branch(_))
-         });
-         gate && over
-      },
-      Isa::Thumb2 => {
-         matches!(steps.first().map(|step| step.op), Some(Op::Imm { .. }))
-            && matches!(steps.get(1).map(|step| step.op), Some(Op::LoadIndexed { base, size: 4, .. }) if base == arg0)
-      },
-      #[cfg(desktop_locators)]
-      Isa::X86_64 { .. } => false,
-   };
-   let is_evaluator = |start: usize| {
-      ix.function(start).is_some_and(|func| {
-         let steps = func.steps();
-         let head = steps.iter().take(28);
-         let reads_arg0 = head.clone().any(|step| {
-            matches!(step.op, Op::Load { base, .. } | Op::LoadIndexed { base, .. } if base == arg0)
-         });
-         let returns_none = steps.iter().any(|step| matches!(step.op, Op::Imm { reg, value: 2 } if reg == ix.isa.ret()));
-         reads_arg0 && returns_none
-      })
-   };
-   let mut funcs = ix
-      .heads(12, entry_guard)
-      .into_iter()
-      .filter(|dispatcher| returns_none_early(ix, dispatcher))
-      .filter_map(|dispatcher| {
-         dispatcher.steps().into_iter().find_map(|step| {
-            match step.op {
-               Op::Call(callee) if is_evaluator(callee) => Some(callee),
-               _ => None,
-            }
-         })
-      })
-      .collect::<Vec<usize>>();
-   funcs.sort_unstable();
-   funcs.dedup();
-   match funcs[..] {
-      [func] => Ok(func),
-      _ => Err(format!("access evaluator matched {} functions", funcs.len())),
-   }
-}
-
-/// Whether `func`'s first steps, before any call, return `mov <ret>, #2;
-/// ret` inline (Thumb-2 skips over it) or branch to it (arm64 keeps it past
-/// the body).
-fn returns_none_early(ix: &Index<'_>, func: &Func<'_>) -> bool {
-   const HEAD: usize = 24;
-   let ret = ix.isa.ret();
-   let steps = func.steps();
-   let none = |at: usize| {
-      matches!(steps[at].op, Op::Imm { reg, value: 2 } if reg == ret)
-         && steps.get(at + 1).is_some_and(|next| next.op == Op::Ret)
-   };
-   let head = steps
-      .iter()
-      .take(HEAD)
-      .take_while(|step| !matches!(step.op, Op::Call(_)))
-      .count();
-   (0..head).any(|at| {
-      none(at)
-         || matches!(steps[at].op, Op::Branch(target)
-            if steps.iter().position(|step| step.at == target).is_some_and(none))
-   })
-}
-
 /// The iOS build expiry check, which writes `Valid` (0), `ExpiringSoon` (1)
 /// or `Expired` (2) to its `sret` return slot.
 ///
 /// Anchored from the disconnect helper that logs `"build expired:
 /// disconnecting"`: its first call is the expiry coordinator, which evaluates
-/// the current status into its own `sret` slot by calling this leaf evaluator.
+/// the current status into its own `sret` slot by calling this leaf function.
 pub fn build_expiry(ix: &Index<'_>) -> Found<usize> {
    let disconnect = ix
       .literal(b"build expired: disconnecting")
@@ -235,7 +40,7 @@ pub fn build_expiry(ix: &Index<'_>) -> Found<usize> {
    });
    forwarded.sort_unstable();
    forwarded.dedup();
-   let evaluator = if forwarded.is_empty() {
+   let leaf = if forwarded.is_empty() {
       // If the coordinator stops forwarding its own `sret` directly (for
       // example by evaluating into a stack temp), pick the unique leaf callee
       // that writes a discriminant to `[sret]`.
@@ -250,13 +55,13 @@ pub fn build_expiry(ix: &Index<'_>) -> Found<usize> {
    } else {
       one("build expiry check", &forwarded)?
    };
-   let func = ix.func(evaluator)?;
+   let func = ix.func(leaf)?;
    if !writes_discriminant(ix, &func) {
       return Err(format!(
-         "build expiry check at {evaluator:#x} does not write its return slot"
+         "build expiry check at {leaf:#x} does not write its return slot"
       ));
    }
-   Ok(evaluator)
+   Ok(leaf)
 }
 
 fn is_leaf(func: &Func<'_>) -> bool {
