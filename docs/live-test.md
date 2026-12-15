@@ -14,7 +14,8 @@ and writes the verdict in the job summary.
 
 - **passed**: every check held.
 - **skipped**: only drawing checks failed, and the screenshot shows Discord's access screen
-  (its words "available for your account", read off the screenshot with `tesseract`). The fake account has
+  (its "No Access" heading and the words "only available for select users", both read off
+  the screenshot with `tesseract`). The fake account has
   no Phoenix access, and Ember never opens that screen, so none of the app is drawn behind it.
   CI shows a warning and lists the skipped checks. It never reports them as passed.
 - **failed**: anything else, including drawing checks that fail while the screenshot shows

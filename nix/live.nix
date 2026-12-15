@@ -162,7 +162,12 @@ let
         # alike never makes the run pass: it can only turn drawing failures into skips.
         seen = machine.succeed("${as} tesseract /home/alice/screen.png stdout 2>/dev/null || true")
         words = " ".join(seen.split())
-        access_screen = re.search(r"available for your account", words, re.IGNORECASE) is not None
+        # Both its heading and its sentence, as Discord draws the screen for an account without
+        # access.
+        access_screen = bool(
+            re.search(r"\bNo Access\b", words)
+            and re.search(r"only available for select users", words, re.IGNORECASE)
+        )
         print(f"access screen on screen: {access_screen}")
         print("screen text: " + words[:600])
         # Exit 3: only drawing checks failed. Anything else stays a failure.
