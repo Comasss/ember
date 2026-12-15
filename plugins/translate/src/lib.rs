@@ -356,8 +356,9 @@ struct Translate;
    settings: Options,
    grants: [gateway, http],
    description: "Translates messages from the message menu, or every message in selected channels, using Kagi or Google",
-   version: "0.3.1",
+   version: "0.3.2",
    author: "amaanq",
+   warning: "Sends the text it translates to Kagi or Google",
 )]
 impl Plugin for Translate {
    async fn init() -> Result<(), String> {

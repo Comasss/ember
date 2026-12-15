@@ -125,8 +125,9 @@ struct ReverseImageSearch;
 #[ember_sdk::plugin(
    grants: [http],
    description: "Searches the web for an image in a message, from the message menu",
-   version: "1.0.0",
+   version: "1.0.1",
    author: "Lil Poop",
+   warning: "Opens the image's link on the search engine you pick",
 )]
 impl Plugin for ReverseImageSearch {
    async fn init() -> Result<(), String> {

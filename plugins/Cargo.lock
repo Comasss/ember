@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "dearrow"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "ember-sdk",
 ]
@@ -494,7 +494,7 @@ dependencies = [
 
 [[package]]
 name = "reverse-image-search"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "ember-sdk",
 ]
@@ -675,7 +675,7 @@ dependencies = [
 
 [[package]]
 name = "translate"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "ember-sdk",
 ]

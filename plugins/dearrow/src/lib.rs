@@ -266,7 +266,14 @@ async fn rebrand(message: &Message) {
 
 struct Dearrow;
 
-#[ember_sdk::plugin(settings: Options, grants: [rewrite, discord_write, http], description: "Replaces YouTube titles and thumbnails in embeds using DeArrow", version: "0.3.1", author: "amaanq")]
+#[ember_sdk::plugin(
+   settings: Options,
+   grants: [rewrite, discord_write, http],
+   description: "Replaces YouTube titles and thumbnails in embeds using DeArrow",
+   version: "0.3.2",
+   author: "amaanq",
+   warning: "Sends the YouTube videos you see to DeArrow (sponsor.ajay.app)",
+)]
 impl Plugin for Dearrow {
    async fn init() -> Result<(), String> {
       let all = || {

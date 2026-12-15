@@ -64,7 +64,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`clear-urls`](plugins/clear-urls) | Removes tracking parameters from links you send and receive | all |
 | [`collapse-channels`](plugins/collapse-channels) | Collapses the channel list to the server rail and brings it back, from a header button or a shortcut | desktop |
 | [`ctrl-enter-send`](plugins/ctrl-enter-send) | Enter starts a new line and Ctrl+Enter sends (Desktop) | desktop |
-| [`dearrow`](plugins/dearrow) | Replaces YouTube titles and thumbnails in embeds using DeArrow | all |
+| [`dearrow`](plugins/dearrow) | Replaces YouTube titles and thumbnails in embeds using DeArrow. Warning: Sends the YouTube videos you see to DeArrow (sponsor.ajay.app). | all |
 | [`desktop-themes`](plugins/desktop-themes) | Live .theme.css themes on Desktop Phoenix | desktop |
 | [`disable-call-idle`](plugins/disable-call-idle) | Stops Discord from leaving a DM call after 3 minutes alone and from moving or disconnecting idle members for server AFK (Desktop) | desktop |
 | [`double-click-voice-channel`](plugins/double-click-voice-channel) | Requires double-clicking a voice channel to join it instead of a single click | desktop |
@@ -76,7 +76,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`gif-names`](plugins/gif-names) | Names your GIFs so :name: in a message sends them, with a library of every name | all |
 | [`gif-paste`](plugins/gif-paste) | Puts a GIF chosen in the picker into the message box instead of sending it (Desktop) | desktop |
 | [`gif-shuffle`](plugins/gif-shuffle) | Adds a button to the GIF picker that sends a random favorite GIF | all |
-| [`global-badges`](plugins/global-badges) | Shows user badges from other Discord client mods on profiles Warning: Fetches badges from Equibadges (badges.equicord.org). | all |
+| [`global-badges`](plugins/global-badges) | Shows user badges from other Discord client mods on profiles. Warning: Fetches badges from Equibadges (badges.equicord.org). | all |
 | [`hide-composer-buttons`](plugins/hide-composer-buttons) | Hides extra buttons in the message bar (Gift, Voice Message, etc.) | all |
 | [`ignore-calls`](plugins/ignore-calls) | Silences incoming calls from people or DMs you pick, or every call | all |
 | [`member-count`](plugins/member-count) | Shows how many members a server has, and how many are online, in its tooltip in the server list | desktop |
@@ -99,7 +99,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`questify`](plugins/questify) | Notifies you of new and finished quests, and hides the ones you don't want | all |
 | [`quick-delete`](plugins/quick-delete) | Adds a message action that deletes your message without asking to confirm | all |
 | [`read-all`](plugins/read-all) | Adds a button under Home in the server list that marks every server as read (Desktop) | desktop |
-| [`reverse-image-search`](plugins/reverse-image-search) | Searches the web for an image in a message, from the message menu | all |
+| [`reverse-image-search`](plugins/reverse-image-search) | Searches the web for an image in a message, from the message menu. Warning: Opens the image's link on the search engine you pick. | all |
 | [`scroll-speed-fix`](plugins/scroll-speed-fix) | Fixes slow mouse wheel scrolling in messages and DMs when Discord is zoomed in (Linux desktop) | linux |
 | [`send-and-forget`](plugins/send-and-forget) | Stays in the current channel after forwarding a message to one channel or DM (Desktop) | desktop |
 | [`send-timestamps`](plugins/send-timestamps) | Turns a time in backticks, like `13:37` or `1:37pm`, into a Discord timestamp when you send it | all |
@@ -114,7 +114,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`stream-codec-selector`](plugins/stream-codec-selector) | Choose preferred video and audio codecs and a fallback video codec for streams | desktop |
 | [`taptap`](plugins/taptap) | Double-tap a message to reply, or your own to edit | all |
 | [`text-replace`](plugins/text-replace) | Rewrites your outgoing messages by find and replace rules | all |
-| [`translate`](plugins/translate) | Translates messages from the message menu, or every message in selected channels, using Kagi or Google | all |
+| [`translate`](plugins/translate) | Translates messages from the message menu, or every message in selected channels, using Kagi or Google. Warning: Sends the text it translates to Kagi or Google. | all |
 | [`typing-indicator`](plugins/typing-indicator) | Shows a typing icon at the end of a channel's row in the channel list while someone types in it (Desktop Phoenix on Windows) | windows |
 | [`unsuppress-embeds`](plugins/unsuppress-embeds) | Suppresses or unsuppresses embeds on messages from the message menu | all |
 | [`valid-user`](plugins/valid-user) | Fixes mentions of people Phoenix hasn't loaded showing up as @unknown-user | all |
