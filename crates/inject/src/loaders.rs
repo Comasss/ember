@@ -1,7 +1,7 @@
 //! `version.json`'s `discord_loaders` (`web/tools/bundle-plugins.ts`): a
 //! Discord build the site's newest loader no longer runs on, mapped to the
-//! last release's loader that did, which the site keeps at
-//! `loaders/<release>/<file>`. Read without a JSON parser, like the rest of
+//! last release's loader that did, an asset of GitHub release `<release>`.
+//! Read without a JSON parser, like the rest of
 //! `version.json` here, but only inside that map, whose keys never repeat a
 //! loader's file name. Also the Discord build the channel's `discord.json`
 //! pins, which its newest loader waits for, and the newest builds Discord's

@@ -32,14 +32,15 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-#[cfg(windows)] mod channel;
-#[cfg(windows)] mod discord;
-#[cfg(windows)] mod distro;
-#[cfg(windows)] mod http;
-#[cfg(windows)] mod install;
-#[cfg(any(windows, test))] mod loaders;
-#[cfg(windows)] mod shortcuts;
-#[cfg(any(windows, test))] mod version_info;
+#[cfg(windows)]
+use ember_launcher::{
+   channel,
+   discord,
+   http,
+   install,
+   loaders,
+   shortcuts,
+};
 
 #[cfg(windows)]
 fn main() {

@@ -5,6 +5,14 @@ edition.workspace = true
 license.workspace = true
 version.workspace = true
 
+[lib]
+name = "ember_launcher"
+path = "src/lib.rs"
+
+[[bin]]
+name = "phoenix-inject"
+path = "src/main.rs"
+
 [target.'cfg(windows)'.dependencies]
 brotli-decompressor = "5"
 crc32fast           = { workspace = true }
