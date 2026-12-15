@@ -43,7 +43,7 @@ jobs:
           - name: linux-x86_64
             os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            packages: -p phoenix-loader -p sigscan -p plugin-harness -p stand-in
+            packages: -p phoenix-loader
           - name: linux-aarch64
             os: ubuntu-latest
             target: aarch64-unknown-linux-gnu
@@ -95,6 +95,149 @@ jobs:
             target/${{ matrix.target }}/release/phoenix-inject.exe
             target/${{ matrix.target }}/release/sigscan
             target/${{ matrix.target }}/release/sigscan.exe
+
+  # sigscan, the plugin harness and the stand-in it runs plugins on, for the jobs below.
+  host-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: host-tools
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The stand-in is built optimized because the runtime reads its handlers' success word out
+      # of their code.
+      - run: cargo build --locked --release -p sigscan -p plugin-harness -p stand-in
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-tools
+          retention-days: 7
+          path: |
+            target/release/sigscan
+            target/release/plugin-harness
+            target/release/libstand_in.so
+
+  # Every locator against the two Discord builds web/discord.json pins for each platform, the
+  # pin and its `previous`. Never pin a build until this passes on it. The packages come from
+  # Discord's updater and are checked against their pinned size and SHA-256.
+  locators:
+    needs: host-tools
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - windows-x86_64
+          - windows-aarch64
+          - linux-x86_64
+          - linux-aarch64
+          - macos-aarch64
+          - macos-x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: host-tools
+          path: host-tools
+      - run: sudo apt-get update && sudo apt-get install -y brotli jq
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: distro
+          key: distro-${{ matrix.platform }}-${{ hashFiles('web/discord.json') }}
+          restore-keys: distro-${{ matrix.platform }}-
+      - name: sigscan check
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          chmod +x host-tools/sigscan
+          sh scripts/check-discord.sh "$PLATFORM" host-tools/sigscan distro "events/$PLATFORM"
+      # Only the packages the pins still name go back into the cache.
+      - name: prune
+        if: always()
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          keep=$(jq -r --arg p "$PLATFORM" \
+            '.distros[$p] | [.sha256, (.previous.sha256 // empty)] | .[]' web/discord.json)
+          for package in distro/*.distro; do
+            [ -e "$package" ] || continue
+            sha=$(basename "$package" .distro)
+            printf '%s\n' "$keep" | grep -qx "$sha" || rm -f "$package"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: events-${{ matrix.platform }}
+          retention-days: 7
+          path: events
+
+  # Starts every plugin with no Discord, as each client on each build the locators passed, and
+  # runs the plugins' own scenarios (crates/plugin-harness/tests/plugins) on the Linux, macOS
+  # and Windows pins. The harness answers every Discord request itself, so nothing reaches a
+  # real account.
+  harness:
+    needs: [host-tools, locators, plugins]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: host-tools
+          path: host-tools
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ember-plugins
+          path: ember-plugins
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: events-*
+          path: events
+          merge-multiple: true
+      - name: start every plugin
+        run: |
+          chmod +x host-tools/plugin-harness
+          for dir in events/*/; do
+            platform=$(basename "$dir")
+            for events in "$dir"*.events; do
+              echo "::group::$platform Discord $(basename "$events" .events)"
+              host-tools/plugin-harness "$PWD/host-tools/libstand_in.so" "$events" \
+                ember-plugins/plugins-wasm "${platform%%-*}"
+              echo "::endgroup::"
+            done
+          done
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: harness
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: scenarios
+        run: |
+          for which in pin previous; do
+            mkdir -p "scenarios/$which"
+            for platform in linux-x86_64 macos-aarch64 windows-x86_64; do
+              filter='.distros[$p]'
+              [ "$which" = previous ] && filter="$filter.previous"
+              version=$(jq -r --arg p "$platform" "$filter.version // empty" web/discord.json)
+              if [ -n "$version" ] && [ -f "events/$platform/$version.events" ]; then
+                cp "events/$platform/$version.events" "scenarios/$which/${platform%%-*}.events"
+              fi
+            done
+            if [ -z "$(ls "scenarios/$which")" ]; then
+              echo "No $which builds to run the scenarios on"
+              continue
+            fi
+            echo "::group::scenarios on each $which build"
+            EMBER_STAND_IN="$PWD/host-tools/libstand_in.so" EMBER_EVENTS="$PWD/scenarios/$which" \
+              EMBER_PLUGINS="$PWD/ember-plugins/plugins-wasm" \
+              cargo test --locked -p plugin-harness --test plugins
+            echo "::endgroup::"
+          done
 
   tests:
     runs-on: ubuntu-latest
