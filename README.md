@@ -398,4 +398,4 @@ If you are changing code, read [CONTRIBUTING.md](CONTRIBUTING.md) for how change
   <img src="https://contrib.rocks/image?repo=sunbird-tools/sunbird" alt="Contributors" />
 </a>
 
-<sub>Licensed under [EUPL-1.2](LICENSE). Not affiliated with Discord.</sub>
+<sub>Licensed under [GPL-3.0-or-later](LICENSE). Forked from Sunbird (EUPL-1.2), see [NOTICE](NOTICE.md). Not affiliated with Discord.</sub>
