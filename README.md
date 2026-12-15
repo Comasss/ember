@@ -50,6 +50,8 @@ ember-installer --uninstall [--keep-data] [--yes]
 
 `--keep-data` keeps your plugins and settings for a later install. Without `--yes` it asks before changing anything. It exits with 0 when done, 1 on any other failure, 2 for a wrong command line, 3 when it finds no Discord Phoenix, 4 when a download fails or doesn't match its SHA-256, 5 when Ember isn't installed (for `--uninstall` and `--repair`), and 6 when cancelled or when there is no terminal to ask and no `--yes`. `ember-installer --help` lists them too.
 
+[docs/installer-testing.md](docs/installer-testing.md) is how to test it on a real system, in a VM.
+
 ### Without the installer
 
 - **Windows 10 or newer (x86-64 and arm64):** install Discord Phoenix first. Then download `ember-windows-x86_64.exe` (or `ember-windows-aarch64.exe` on Arm) from the [latest release](https://github.com/Comasss/ember/releases/latest) and run it once. It needs no administrator rights: it installs to `%LOCALAPPDATA%\Ember` and adds Ember shortcuts to the Start Menu and Desktop. The launcher starts Discord with Ember loaded, updates itself and the loader from the release on each start, and checks that what it downloads is really an Ember launcher or loader. Downloads use Windows' own HTTP stack, so the system proxy and certificate store apply. SmartScreen may ask about the launcher, where "More info" then "Run anyway" starts it.
