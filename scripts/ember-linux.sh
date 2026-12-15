@@ -16,7 +16,8 @@
 # The launcher takes EMBER_CHANNEL as well, so a prerelease that won't start
 # goes back with `EMBER_CHANNEL=stable ~/.local/share/ember/ember`.
 #
-# EMBER_SITE points it at a local server for testing.
+# EMBER_SITE points it at a local server for testing. It exits 3 when it
+# finds no Discord Phoenix.
 set -eu
 
 site=${EMBER_SITE:-https://github.com/Comasss/ember/releases}
@@ -87,7 +88,7 @@ discord=${1:-}
 if [ -n "$discord" ] && [ ! -f "$discord" ]; then
    echo "No file at $discord. Pass the path of Discord Phoenix's AppImage:" >&2
    echo "  $script /path/to/discord-desktop.AppImage" >&2
-   exit 1
+   exit 3
 fi
 if [ -z "$discord" ]; then
    # The official launcher installs Phoenix next to its other builds in the
@@ -173,7 +174,7 @@ config folders, and for a Discord AppImage in $PWD, ~/Applications, ~/AppImages,
 Download Discord Phoenix's AppImage, then run this again with its path:
   $script /path/to/discord-desktop.AppImage
 EOF
-   exit 1
+   exit 3
 fi
 discord=$(realpath "$discord")
 [ -x "$discord" ] || chmod +x "$discord"

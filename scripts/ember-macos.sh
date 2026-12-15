@@ -19,7 +19,10 @@
 #
 # EMBER_SITE points it at a local server for testing. EMBER_APP names
 # the existing Ember.app a --launcher-only refresh rewrites, for when
-# both install locations exist.
+# both install locations exist. EMBER_USER_APPLICATIONS=1 installs into
+# ~/Applications even for an admin account, as the Ember installer does.
+#
+# It exits 3 when it finds no Discord Phoenix.
 #
 # Phoenix is signed with the hardened runtime, which ignores
 # DYLD_INSERT_LIBRARIES and refuses libraries Discord did not sign. The copy is
@@ -76,7 +79,7 @@ if [ -z "$app" ]; then
       app=/Applications/Ember.app
    elif [ -n "$launcher_only" ] && [ -d "$HOME/Applications/Ember.app" ]; then
       app="$HOME/Applications/Ember.app"
-   elif [ -w /Applications ]; then
+   elif [ -z "${EMBER_USER_APPLICATIONS:-}" ] && [ -w /Applications ]; then
       app=/Applications/Ember.app
    else
       app="$HOME/Applications/Ember.app"
@@ -133,7 +136,7 @@ discord=${1:-}
 if [ -n "$discord" ] && ! is_phoenix "$discord"; then
    echo "$discord is not Discord Phoenix. Pass the path of Discord Phoenix's app:" >&2
    echo "  $script \"/Applications/Discord Development.app\"" >&2
-   exit 1
+   exit 3
 fi
 if [ -z "$discord" ]; then
    # Discord's in-app installer puts its versioned bundles in Application
@@ -219,7 +222,7 @@ Install Discord Phoenix, then run this again, with its path if it lives
 somewhere else:
   $script "/path/to/Discord Development.app"
 EOF
-   exit 1
+   exit 3
 fi
 discord=$(cd "$discord" && pwd -P)
 echo "Using Discord Phoenix at $discord"
