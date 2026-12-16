@@ -52,6 +52,8 @@ struct Server {
 #[derive(Default)]
 struct Member {
    nick:      Option<String>,
+   /// The ids of the roles they have, besides `@everyone`.
+   roles:     Vec<u64>,
    /// When their timeout ends, as Discord stamps it.
    timed_out: Option<String>,
 }
@@ -416,6 +418,22 @@ impl Discord {
       }
    }
 
+   pub fn give_role(&mut self, server: u64, user: u64, role: u64) {
+      if let Some(member) = self.member(server, user) {
+         member.roles.push(role);
+      }
+   }
+
+   /// The server the open channel is in.
+   pub fn open_server(&self) -> Option<u64> {
+      let open = self.open?;
+      self
+         .servers
+         .iter()
+         .find(|(_, server)| server.channels.contains(&open))
+         .map(|(id, _)| *id)
+   }
+
    pub fn time_out(&mut self, server: u64, user: u64, until: &str) {
       if let Some(member) = self.member(server, user) {
          member.timed_out = Some(until.to_owned());
@@ -457,7 +475,7 @@ impl Discord {
                user_id: user.to_string(),
                nick: member.nick.clone(),
                communication_disabled_until: member.timed_out.clone(),
-               roles: Vec::new(),
+               roles: member.roles.iter().map(ToString::to_string).collect(),
                deaf: false,
                mute: false,
                pending: false,

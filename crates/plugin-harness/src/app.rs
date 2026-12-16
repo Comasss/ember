@@ -62,6 +62,16 @@ const POLL: Duration = Duration::from_millis(10);
 /// How long a picker's answer takes to get back to the plugin.
 const ANSWER: Duration = Duration::from_millis(100);
 
+const KICK_MEMBERS: u64 = 1 << 1;
+const VIEW_CHANNEL: u64 = 1 << 10;
+const SEND_MESSAGES: u64 = 1 << 11;
+const MANAGE_MESSAGES: u64 = 1 << 13;
+
+/// The id of server `server`'s `Moderators` role.
+const fn moderators(server: u64) -> u64 {
+   server * 1000 + 1
+}
+
 /// Names the client a child process runs a scenario as.
 const AS: &str = "EMBER_TEST_HOST";
 
@@ -127,6 +137,17 @@ pub enum Api {
    /// level 1 with the vanity link `fake`.
    Server {
       server: u64,
+   },
+   /// A read of server `server`'s roles: `@everyone`, which may view
+   /// channels and send messages, and `Moderators` above it, which may kick
+   /// members and manage messages (see [`Server::moderators`]).
+   Roles {
+      server: u64,
+   },
+   /// A read of channel `channel`, named `general`, which lets the account
+   /// view it and keeps it from sending messages.
+   ChannelRead {
+      channel: u64,
    },
    /// One with no name here yet.
    Other {
@@ -228,6 +249,16 @@ impl Api {
       {
          return Some(Self::Profile { user });
       }
+      if let (Method::Get, ["guilds", server, "roles"]) = (method, &parts[..])
+         && let Ok(server) = server.parse()
+      {
+         return Some(Self::Roles { server });
+      }
+      if let (Method::Get, ["channels", channel]) = (method, &parts[..])
+         && let Ok(channel) = channel.split('?').next().unwrap_or_default().parse()
+      {
+         return Some(Self::ChannelRead { channel });
+      }
       if let (Method::Get, ["guilds", server]) = (method, &parts[..])
          && let Ok(server) = server.split('?').next().unwrap_or_default().parse()
       {
@@ -288,6 +319,26 @@ impl Api {
          username: &'static str,
       }
       #[derive(Serialize)]
+      struct Role {
+         id:          String,
+         name:        &'static str,
+         permissions: String,
+         position:    u32,
+      }
+      #[derive(Serialize)]
+      struct Overwrite {
+         id:     String,
+         r#type: u8,
+         allow:  String,
+         deny:   String,
+      }
+      #[derive(Serialize)]
+      struct Room {
+         id:                    String,
+         name:                  &'static str,
+         permission_overwrites: [Overwrite; 1],
+      }
+      #[derive(Serialize)]
       struct Guild {
          id: String,
          owner_id: String,
@@ -311,6 +362,34 @@ impl Api {
                   id:       user.to_string(),
                   username: "stranger",
                },
+            })
+         },
+         Self::Roles { server } => {
+            serde_json::to_vec(&[
+               Role {
+                  id:          server.to_string(),
+                  name:        "@everyone",
+                  permissions: (VIEW_CHANNEL | SEND_MESSAGES).to_string(),
+                  position:    0,
+               },
+               Role {
+                  id:          moderators(server).to_string(),
+                  name:        "Moderators",
+                  permissions: (KICK_MEMBERS | MANAGE_MESSAGES).to_string(),
+                  position:    1,
+               },
+            ])
+         },
+         Self::ChannelRead { channel } => {
+            serde_json::to_vec(&Room {
+               id:                    channel.to_string(),
+               name:                  "general",
+               permission_overwrites: [Overwrite {
+                  id:     ACCOUNT.to_string(),
+                  r#type: 1,
+                  allow:  VIEW_CHANNEL.to_string(),
+                  deny:   SEND_MESSAGES.to_string(),
+               }],
             })
          },
          Self::Server { server } => {
@@ -1741,6 +1820,13 @@ impl Server {
          .unwrap_or_default()
    }
 
+   /// The id of its `Moderators` role, which may kick members and manage
+   /// messages.
+   #[must_use]
+   pub const fn moderators(self) -> u64 {
+      moderators(self.0)
+   }
+
    /// Takes the account out of it with no event saying so, as when that
    /// happened while Discord was closed.
    pub fn lose(self) {
@@ -1804,6 +1890,11 @@ pub struct Member {
 }
 
 impl Member {
+   /// Gives them role `role`.
+   pub fn give(self, role: u64) {
+      RECORDER.discord(|discord| discord.give_role(self.server, self.user, role));
+   }
+
    pub fn nickname(self, nick: &str) {
       RECORDER.discord(|discord| discord.nick(self.server, self.user, nick));
    }
