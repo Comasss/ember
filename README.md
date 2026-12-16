@@ -117,6 +117,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`member-count`](plugins/member-count) | Shows how many members a server has, and how many are online, in its tooltip in the server list | desktop |
 | [`message-latency`](plugins/message-latency) | Marks messages that took long to send with a clock in their header | all |
 | [`message-link-embeds`](plugins/message-link-embeds) | Quotes the messages that Discord message links point to, under the link. From Vencord's [MessageLinkEmbeds](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageLinkEmbeds) | all |
+| [`message-logger`](plugins/message-logger) | Keeps deleted messages on screen in red and shows what edited messages said before. The log stays on this device, with a size limit and a button to clear it. From Vencord's [MessageLogger](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageLogger) | all |
 | [`message-tags`](plugins/message-tags) | Saves text as tags that /name sends or a shortcut types, managed with /tags | all |
 | [`more-quick-reactions`](plugins/more-quick-reactions) | Shows more quick reactions in the message hover bar | desktop |
 | [`native-titlebar`](plugins/native-titlebar) | Uses your system's titlebar and window frame in place of Discord's window buttons (Linux, applies after a restart) | linux |

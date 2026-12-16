@@ -353,6 +353,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "message-logger"
+version = "1.0.0"
+dependencies = [
+ "ember-sdk",
+]
+
+[[package]]
 name = "message-tags"
 version = "0.1.0"
 dependencies = [
