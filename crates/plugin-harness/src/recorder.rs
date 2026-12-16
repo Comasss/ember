@@ -799,6 +799,12 @@ impl Platform for Recorder {
       Ok(())
    }
 
+   fn message_keys(&self, on: bool) -> Result<(), UiRefusal> {
+      self.asked(format!("message_keys {on:?}"), Host::desktop_ui)?;
+      self.set("message keys".to_owned(), on);
+      Ok(())
+   }
+
    fn voice_joins(&self, on: bool) -> Result<(), UiRefusal> {
       self.asked(format!("voice_joins {on:?}"), Host::desktop_ui)?;
       self.set("voice joins".to_owned(), on);

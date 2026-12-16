@@ -19,6 +19,7 @@ use phoenix_runtime::{
    Gesture,
    Look,
    MenuTarget,
+   MessageStart,
    MountSlot,
    PageEvent,
    PageKind,
@@ -1645,6 +1646,14 @@ impl App {
    #[must_use]
    pub fn double_tap(&self, message: &Message) -> Option<Gesture> {
       phoenix_runtime::wasm_double_tap(&message.json(), None)
+   }
+
+   /// What Ctrl with Up (`up`) or Down, with Shift or without, pressed while
+   /// `channel` is open starts, `None` when the plugin leaves the key to
+   /// Discord.
+   #[must_use]
+   pub fn message_key(&self, channel: u64, up: bool, shift: bool) -> Option<MessageStart> {
+      phoenix_runtime::wasm_message_key(channel, up, shift)
    }
 
    /// Has the user take option `option` of the next picker the plugin
