@@ -130,6 +130,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`no-reply-mention`](plugins/no-reply-mention) | Stops your replies from pinging the person you reply to | all |
 | [`no-telemetry`](plugins/no-telemetry) | Blocks Discord's analytics events and client metrics | all |
 | [`notification-volume`](plugins/notification-volume) | Plays notification, call and other app sounds quieter | desktop |
+| [`permissions-viewer`](plugins/permissions-viewer) | Adds View Permissions to the menus on people, channels and servers (Desktop). From Vencord's [PermissionsViewer](https://github.com/Vendicated/Vencord/tree/main/src/plugins/permissionsViewer) | desktop |
 | [`questify`](plugins/questify) | Notifies you of new and finished quests, and hides the ones you don't want | all |
 | [`quick-delete`](plugins/quick-delete) | Adds a message action that deletes your message without asking to confirm | all |
 | [`quick-mention`](plugins/quick-mention) | Adds a message action that mentions the message's author in the message box. From Vencord's [QuickMention](https://github.com/Vendicated/Vencord/tree/main/src/plugins/quickMention) | all |
