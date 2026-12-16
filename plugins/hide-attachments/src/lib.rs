@@ -6,6 +6,9 @@
 //! "Media hidden" under its text. Messages it forwards keep their media. What
 //! is hidden is kept on this device, up to 500 messages, the oldest going
 //! first.
+//!
+//! It holds the `http` grant only because showing a message's media again
+//! points Discord back at its links. It fetches nothing.
 
 use std::{
    cell::RefCell,
@@ -185,7 +188,7 @@ fn action(tag: Hook, label: &str, icon: &str) -> Result<Action, String> {
 struct HideAttachments;
 
 #[ember_sdk::plugin(
-   grants: [rewrite, discord_write],
+   grants: [rewrite, discord_write, http],
    tags: Hook,
    description: "Hide the attachments and embeds of single messages from their menu",
    version: "1.0.0",
