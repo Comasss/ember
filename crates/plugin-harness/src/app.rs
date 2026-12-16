@@ -1315,6 +1315,7 @@ impl App {
       let (id, label) = RECORDER
          .actions(MenuTarget::Message)
          .into_iter()
+         .rev()
          .find(|(_, held)| held == label)
          .unwrap_or_else(|| panic!("no message menu row {label:?} as {}", self.host));
       Action {
@@ -1518,6 +1519,30 @@ impl App {
       };
       let sent = serde_json::from_slice::<serde_json::Value>(&body).expect("the edit is JSON");
       Some(sent["content"].as_str().expect("the edit has text").to_owned())
+   }
+
+   /// The activities the client's presence update with `activities` sends,
+   /// once the plugin's gateway send hooks have seen it. `None` when they
+   /// drop the update.
+   ///
+   /// # Panics
+   ///
+   /// When `activities` is not JSON or the hooks leave a frame without them.
+   #[must_use]
+   pub fn presence(&self, activities: &impl Serialize) -> Option<serde_json::Value> {
+      let frame = serde_json::json!({
+         "op": 3,
+         "d": { "status": "online", "since": 0, "activities": activities, "afk": false },
+      })
+      .to_string();
+      let sent = match phoenix_runtime::gateway::observe_send(&frame) {
+         phoenix_runtime::gateway::SendAction::Pass => frame,
+         phoenix_runtime::gateway::SendAction::Replace(frame) => frame,
+         phoenix_runtime::gateway::SendAction::Drop => return None,
+      };
+      self.settle();
+      let mut sent = serde_json::from_str::<serde_json::Value>(&sent).expect("a frame is JSON");
+      Some(sent["d"]["activities"].take())
    }
 
    /// The body of the client's own `POST` to `endpoint` of the open channel

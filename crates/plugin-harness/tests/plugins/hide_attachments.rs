@@ -10,6 +10,12 @@ fn pictured(id: u64) -> Message {
    Message::new(id).by(42).saying("look").file("cat.png").embed()
 }
 
+/// `message` as Discord shows it, on screen to right click.
+fn on_screen(app: &App, message: &Message) {
+   app.receive(Event::MessageCreate, message)
+      .expect("Discord takes the message");
+}
+
 fn under(app: &App, message: u64) -> String {
    app.decorations(Decoration::MessageContent, message)
       .iter()
@@ -26,6 +32,7 @@ scenario!(offers_to_hide_only_messages_with_media, |app| {
 
 scenario!(hides_the_media_and_shows_them_again, |app| {
    let message = pictured(900);
+   on_screen(&app, &message);
 
    app.action_labelled("Hide Media").press(&message);
    let hidden = app.edited().expect("the plugin updates the message");
@@ -43,8 +50,9 @@ scenario!(hides_the_media_and_shows_them_again, |app| {
 
 scenario!(keeps_media_hidden_through_an_edit, |app| {
    let message = pictured(900);
+   on_screen(&app, &message);
    app.action_labelled("Hide Media").press(&message);
-   app.edited();
+   drop(app.edited());
 
    let edited = app
       .receive(Event::MessageUpdate, &message)
@@ -54,8 +62,9 @@ scenario!(keeps_media_hidden_through_an_edit, |app| {
 
 scenario!(remembers_what_it_hid_after_a_restart, |app| {
    let message = pictured(900);
+   on_screen(&app, &message);
    app.action_labelled("Hide Media").press(&message);
-   app.edited();
+   drop(app.edited());
 
    app.restart();
 
