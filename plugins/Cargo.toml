@@ -30,6 +30,7 @@ members  = [
   "global-badges",
   "hide-attachments",
   "hide-composer-buttons",
+  "ignore-activities",
   "ignore-calls",
   "member-count",
   "message-click-actions",

@@ -33,6 +33,7 @@ mod gif_shuffle;
 mod global_badges;
 mod hide_attachments;
 mod hide_composer_buttons;
+mod ignore_activities;
 mod ignore_calls;
 mod member_count;
 mod message_click_actions;

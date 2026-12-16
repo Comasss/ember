@@ -116,6 +116,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`global-badges`](plugins/global-badges) | Shows user badges from other Discord client mods on profiles. Warning: Fetches badges from Equibadges (badges.equicord.org). | all |
 | [`hide-attachments`](plugins/hide-attachments) | Hide the attachments and embeds of single messages from their menu. From Vencord's [HideMedia](https://github.com/Vendicated/Vencord/tree/main/src/plugins/hideAttachments) | all |
 | [`hide-composer-buttons`](plugins/hide-composer-buttons) | Hides extra buttons in the message bar (Gift, Voice Message, etc.) | all |
+| [`ignore-activities`](plugins/ignore-activities) | Keeps chosen activities off the status others see. From Vencord's [IgnoreActivities](https://github.com/Vendicated/Vencord/tree/main/src/plugins/ignoreActivities) | desktop |
 | [`ignore-calls`](plugins/ignore-calls) | Silences incoming calls from people or DMs you pick, or every call | all |
 | [`member-count`](plugins/member-count) | Shows how many members a server has, and how many are online, in its tooltip in the server list | desktop |
 | [`message-click-actions`](plugins/message-click-actions) | Double click a message to reply to it, or your own to edit it. From Vencord's [MessageClickActions](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageClickActions) | all |
