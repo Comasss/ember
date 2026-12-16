@@ -97,6 +97,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`call-timer`](plugins/call-timer) | Shows how long you have been in a voice call (Desktop, after a restart) | desktop |
 | [`clear-urls`](plugins/clear-urls) | Removes tracking parameters from links you send and receive | all |
 | [`collapse-channels`](plugins/collapse-channels) | Collapses the channel list to the server rail and brings it back, from a header button or a shortcut | desktop |
+| [`copy-user-urls`](plugins/copy-user-urls) | Adds Copy User URL to the menu on a person (Desktop). From Vencord's [CopyUserURLs](https://github.com/Vendicated/Vencord/tree/main/src/plugins/copyUserURLs) | desktop |
 | [`ctrl-enter-send`](plugins/ctrl-enter-send) | Enter starts a new line and Ctrl+Enter sends (Desktop) | desktop |
 | [`dearrow`](plugins/dearrow) | Replaces YouTube titles and thumbnails in embeds using DeArrow. Warning: Sends the YouTube videos you see to DeArrow (sponsor.ajay.app). | all |
 | [`desktop-themes`](plugins/desktop-themes) | Live .theme.css themes on Desktop Phoenix | desktop |
@@ -131,6 +132,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`notification-volume`](plugins/notification-volume) | Plays notification, call and other app sounds quieter | desktop |
 | [`questify`](plugins/questify) | Notifies you of new and finished quests, and hides the ones you don't want | all |
 | [`quick-delete`](plugins/quick-delete) | Adds a message action that deletes your message without asking to confirm | all |
+| [`quick-mention`](plugins/quick-mention) | Adds a message action that mentions the message's author in the message box. From Vencord's [QuickMention](https://github.com/Vendicated/Vencord/tree/main/src/plugins/quickMention) | all |
 | [`read-all`](plugins/read-all) | Adds a button under Home in the server list that marks every server as read (Desktop) | desktop |
 | [`reverse-image-search`](plugins/reverse-image-search) | Searches the web for an image in a message, from the message menu. Warning: Opens the image's link on the search engine you pick. | all |
 | [`scroll-speed-fix`](plugins/scroll-speed-fix) | Fixes slow mouse wheel scrolling in messages and DMs when Discord is zoomed in (Linux desktop) | linux |
