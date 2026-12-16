@@ -1,7 +1,11 @@
-use plugin_harness::scenario;
+use plugin_harness::{
+   Api,
+   scenario,
+};
 
 scenario!(shows_what_discord_says_of_the_server, |app| {
    let server = app.server();
+   app.reply(Api::Server { server: server.id() }, 200);
    let row = app.server_action();
    assert_eq!(row.label(), "Server Info");
    row.press(server.id());

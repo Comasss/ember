@@ -1,5 +1,6 @@
 use phoenix_runtime::Decoration;
 use plugin_harness::{
+   Api,
    App,
    Message,
    scenario,
@@ -20,6 +21,13 @@ fn link() -> String {
 }
 
 scenario!(quotes_the_linked_message, |app| {
+   app.reply(
+      Api::Around {
+         channel: CHANNEL,
+         message: LINKED,
+      },
+      200,
+   );
    app.draw(&Message::new(900).saying(&format!("look at {} here", link())));
 
    assert_eq!(under(app, 900), [format!(
@@ -40,6 +48,13 @@ scenario!(leaves_messages_without_links_alone, |app| {
 });
 
 scenario!(skips_listed_channels, |app| {
+   app.reply(
+      Api::Around {
+         channel: CHANNEL,
+         message: LINKED,
+      },
+      200,
+   );
    app.setting("idList").text(&CHANNEL.to_string());
    app.draw(&Message::new(903).saying(&link()));
 

@@ -1,4 +1,5 @@
 use plugin_harness::{
+   Api,
    App,
    scenario,
 };
@@ -9,6 +10,7 @@ fn texts(app: &App) -> Vec<String> {
 
 scenario!(lists_a_servers_roles_and_what_they_allow, |app| {
    let server = app.server();
+   app.reply(Api::Roles { server: server.id() }, 200);
    let row = app.server_action();
    assert_eq!(row.label(), "View Permissions");
    row.press(server.id());
@@ -29,6 +31,7 @@ scenario!(credits_each_permission_to_a_members_role, |app| {
    let _ = server.channel().open();
    let user = app.user();
    server.member(user).give(server.moderators());
+   app.reply(Api::Roles { server: server.id() }, 200);
 
    let row = app.user_action();
    assert!(row.shown_on(user));
@@ -52,6 +55,7 @@ scenario!(hides_the_person_row_outside_servers, |app| {
 
 scenario!(shows_a_channels_overwrites, |app| {
    let channel = app.server().channel();
+   app.reply(Api::ChannelRead { channel: channel.id() }, 200);
    app.channel_action().press(channel.id());
 
    let page = app.page();
