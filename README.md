@@ -108,6 +108,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`favorite-anything`](plugins/favorite-anything) | Adds the GIF favorite star to images, image links and videos (Windows, x86-64 Linux, Android and iOS media viewer) | android, ios, windows-x86_64, linux-x86_64 |
 | [`fix-embeds`](plugins/fix-embeds) | Rewrites X/Twitter, Instagram, TikTok, and custom links for working embeds | all |
 | [`font-changer`](plugins/font-changer) | Change Discord's fonts on desktop or import a font on Android | android, desktop |
+| [`friend-invites`](plugins/friend-invites) | Create, view and revoke friend invite links with /friendinvites. From Vencord's [FriendInvites](https://github.com/Vendicated/Vencord/tree/main/src/plugins/friendInvites) | all |
 | [`game-activity-toggle`](plugins/game-activity-toggle) | Adds a game activity button next to Mute button (Desktop) | desktop |
 | [`gif-names`](plugins/gif-names) | Names your GIFs so :name: in a message sends them, with a library of every name | all |
 | [`gif-paste`](plugins/gif-paste) | Puts a GIF chosen in the picker into the message box instead of sending it (Desktop) | desktop |
@@ -135,6 +136,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`no-reply-mention`](plugins/no-reply-mention) | Stops your replies from pinging the person you reply to | all |
 | [`no-telemetry`](plugins/no-telemetry) | Blocks Discord's analytics events and client metrics | all |
 | [`notification-volume`](plugins/notification-volume) | Plays notification, call and other app sounds quieter | desktop |
+| [`pause-invites-forever`](plugins/pause-invites-forever) | Pause a server's invites with no end date, from its menu. From Vencord's [PauseInvitesForever](https://github.com/Vendicated/Vencord/tree/main/src/plugins/pauseInvitesForever) | desktop |
 | [`permissions-viewer`](plugins/permissions-viewer) | Adds View Permissions to the menus on people, channels and servers (Desktop). From Vencord's [PermissionsViewer](https://github.com/Vendicated/Vencord/tree/main/src/plugins/permissionsViewer) | desktop |
 | [`platform-indicators`](plugins/platform-indicators) | Marks people's names with the devices they're online on. From Vencord's [PlatformIndicators](https://github.com/Vendicated/Vencord/tree/main/src/plugins/platformIndicators) | all |
 | [`questify`](plugins/questify) | Notifies you of new and finished quests, and hides the ones you don't want | all |
@@ -162,6 +164,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`typing-indicator`](plugins/typing-indicator) | Shows a typing icon at the end of a channel's row in the channel list while someone types in it (Desktop Phoenix on Windows) | windows |
 | [`unindent`](plugins/unindent) | Trims the indentation shared by every line of a code block. From Vencord's [Unindent](https://github.com/Vendicated/Vencord/tree/main/src/plugins/unindent) | all |
 | [`unsuppress-embeds`](plugins/unsuppress-embeds) | Suppresses or unsuppresses embeds on messages from the message menu | all |
+| [`user-messages-pronouns`](plugins/user-messages-pronouns) | Shows pronouns from profiles Discord already loaded after authors' names in chat. From Vencord's [UserMessagesPronouns](https://github.com/Vendicated/Vencord/tree/main/src/plugins/userMessagesPronouns) | desktop |
 | [`valid-user`](plugins/valid-user) | Fixes mentions of people Phoenix hasn't loaded showing up as @unknown-user | all |
 | [`view-icons`](plugins/view-icons) | Lets you copy and save avatars opened in the media viewer (Desktop) | desktop |
 | [`view-raw`](plugins/view-raw) | Opens the raw text and JSON of a message, and on Desktop of a channel or a server, in a viewer. Its channel and server menus are from Vencord's [ViewRaw](https://github.com/Vendicated/Vencord/tree/main/src/plugins/viewRaw) | all |
