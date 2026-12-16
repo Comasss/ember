@@ -139,6 +139,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`scroll-speed-fix`](plugins/scroll-speed-fix) | Fixes slow mouse wheel scrolling in messages and DMs when Discord is zoomed in (Linux desktop) | linux |
 | [`send-and-forget`](plugins/send-and-forget) | Stays in the current channel after forwarding a message to one channel or DM (Desktop) | desktop |
 | [`send-timestamps`](plugins/send-timestamps) | Turns a time in backticks, like `13:37` or `1:37pm`, into a Discord timestamp when you send it | all |
+| [`server-info`](plugins/server-info) | Adds Server Info to the menu on a server, with its owner, dates, boosts and the friends you have in it (Desktop). From Vencord's [ServerInfo](https://github.com/Vendicated/Vencord/tree/main/src/plugins/serverInfo) | desktop |
 | [`server-list-indicators`](plugins/server-list-indicators) | Shows online friend and server counts under Home in the desktop server list | desktop |
 | [`session-notifier`](plugins/session-notifier) | Notifies you when your account signs in on a new device | all |
 | [`show-me-your-name`](plugins/show-me-your-name) | Shows people's usernames next to their nicknames and display names | all |
