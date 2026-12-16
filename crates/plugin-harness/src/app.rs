@@ -123,6 +123,11 @@ pub enum Api {
    Profile {
       user: u64,
    },
+   /// A read of server `server`, which the account owns, boosted 7 times to
+   /// level 1 with the vanity link `fake`.
+   Server {
+      server: u64,
+   },
    /// One with no name here yet.
    Other {
       method: Method,
@@ -223,6 +228,11 @@ impl Api {
       {
          return Some(Self::Profile { user });
       }
+      if let (Method::Get, ["guilds", server]) = (method, &parts[..])
+         && let Ok(server) = server.split('?').next().unwrap_or_default().parse()
+      {
+         return Some(Self::Server { server });
+      }
       if let (Method::Get, ["streams", stream, "preview"]) = (method, &parts[..]) {
          return Self::stream(stream);
       }
@@ -277,6 +287,17 @@ impl Api {
          id:       String,
          username: &'static str,
       }
+      #[derive(Serialize)]
+      struct Guild {
+         id: String,
+         owner_id: String,
+         verification_level: u8,
+         preferred_locale: &'static str,
+         premium_subscription_count: u32,
+         premium_tier: u8,
+         vanity_url_code: &'static str,
+         approximate_member_count: u32,
+      }
 
       let json = match *self {
          Self::StreamPreview { user, .. } => {
@@ -290,6 +311,18 @@ impl Api {
                   id:       user.to_string(),
                   username: "stranger",
                },
+            })
+         },
+         Self::Server { server } => {
+            serde_json::to_vec(&Guild {
+               id: server.to_string(),
+               owner_id: ACCOUNT.to_string(),
+               verification_level: 2,
+               preferred_locale: "en-US",
+               premium_subscription_count: 7,
+               premium_tier: 1,
+               vanity_url_code: "fake",
+               approximate_member_count: 3,
             })
          },
          _ => return Vec::new(),
