@@ -48,6 +48,7 @@ mod no_reply_mention;
 mod notification_volume;
 mod no_telemetry;
 mod permissions_viewer;
+mod platform_indicators;
 mod questify;
 mod quick_delete;
 mod quick_mention;
