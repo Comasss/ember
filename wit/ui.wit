@@ -469,6 +469,11 @@ interface ui {
    enum tap-modifier { ctrl, shift }
    /// Requires this key on desktop (Ctrl means Command on macOS). Touch gestures ignore it.
    add-double-tap-with-modifier: func(tag: u32, modifier: option<tap-modifier>) -> result<mounted, ui-error>;
+   /// Asks `message-key-handler.message-key` each time Ctrl (Command on macOS) and Up or Down,
+   /// with or without Shift, is pressed in a Discord window, before Discord sees the key. Without
+   /// Alt. Desktop only, and `not-found-in-this-build` where the chat's Reply and Edit or the key
+   /// dispatch were not found.
+   add-message-keys: func(tag: u32) -> result<mounted, ui-error>;
    /// Asks `voice-join-handler.on-voice-join-request` each time the user picks a voice channel
    /// to join on desktop, before Discord connects. Desktop only.
    hook-voice-join-requests: func(tag: u32) -> result<mounted, ui-error>;
@@ -559,4 +564,28 @@ interface voice-join-handler {
    /// The user picked voice channel `channel` to join, and Discord has not connected yet. Runs on
    /// Discord's UI thread, so it answers without waiting on anything.
    on-voice-join-request: func(tag: u32, channel: snowflake) -> verdict;
+}
+
+/// Apart from `ui-handler` so plugins built before it still load.
+interface message-key-handler {
+   use types.{snowflake};
+
+   /// The key `add-message-keys` asks about: Up or Down, with Shift or without.
+   record arrow {
+      up: bool,
+      shift: bool,
+   }
+
+   /// What the key starts, on a message of the channel the key was pressed in.
+   variant message-start {
+      /// Discord's own Reply on the message, as its menu row runs it.
+      reply(snowflake),
+      /// Discord's own Edit on the message, which Discord allows only on the user's own.
+      edit(snowflake),
+   }
+
+   /// `key` was pressed while `channel` was open. The first plugin to answer has its start run,
+   /// and Discord never sees the key; with no answer Discord gets it. Runs on Discord's UI thread,
+   /// so it answers from what the plugin already knows, without waiting on anything.
+   message-key: func(tag: u32, channel: snowflake, key: arrow) -> option<message-start>;
 }

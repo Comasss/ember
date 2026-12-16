@@ -1423,6 +1423,18 @@ declare namespace Phoenix {
     readonly press?: (action: string) => void;
   }
 
+  /// Desktop, on `messageKey`: Ctrl (Command on macOS) and Up or Down, with or without Shift,
+  /// pressed in a Discord window, before Discord sees it. Calling `reply` or `edit` runs Discord's
+  /// own Reply or Edit on that message of the open channel, and Discord never gets the key; with
+  /// neither called it does. Runs on Discord's UI thread, so answer from what the plugin knows.
+  interface MessageKeyEvent {
+    readonly key: "up" | "down";
+    readonly shift: boolean;
+    readonly channelId: string;
+    readonly reply: (messageId: string) => void;
+    readonly edit: (messageId: string) => void;
+  }
+
   interface PropPatchOptions {
     /// `"node"` (default) patches the matching node, `"sheet"` patches its enclosing sheet and
     /// wrapper, `"list"` patches its enclosing virtualized list.
@@ -1954,6 +1966,8 @@ declare namespace Phoenix {
       alt?: boolean;
       run(): void;
     }): Remover;
+    /// Ctrl with Up or Down on Desktop, see `MessageKeyEvent`.
+    onEvent(event: "messageKey", handler: (ev: MessageKeyEvent) => void): Remover;
     /// Observes or intercepts any Phoenix view event (e.g. `"rowDoubleTap"`, `"press"`),
     /// filtered by event name in Rust. With `intercept: true`, return `false` to pass the event
     /// back to Phoenix; any other return consumes it.

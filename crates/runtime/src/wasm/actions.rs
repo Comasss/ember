@@ -24,6 +24,7 @@ use crate::{
    Gesture,
    IconSpec,
    MenuTarget,
+   MessageStart,
    PickedGif,
    TapModifiers,
    WasmAction,
@@ -31,7 +32,13 @@ use crate::{
    wasm::{
       Guest,
       bindings::{
-         exports::ember::plugin::voice_join_handler::Verdict as VoiceVerdict,
+         exports::ember::plugin::{
+            message_key_handler::{
+               Arrow,
+               MessageStart as WasmStart,
+            },
+            voice_join_handler::Verdict as VoiceVerdict,
+         },
          ember::plugin::ui,
       },
       entities::{
@@ -324,6 +331,74 @@ const fn accepts_modifier(required: Option<ui::TapModifier>, held: Option<TapMod
       (Some(ui::TapModifier::Shift), Some(held)) => held.shift,
       _ => true,
    }
+}
+
+#[derive(Clone)]
+struct KeyHook {
+   id:      u64,
+   session: Weak<Session>,
+   tag:     u32,
+}
+
+static MESSAGE_KEYS: Mutex<Vec<KeyHook>> = Mutex::new(Vec::new());
+
+/// Holds the list while it turns the platform's message keys on, so a last
+/// removal racing a first addition can't leave them off.
+pub(crate) fn add_message_keys(
+   id: u64,
+   session: Weak<Session>,
+   tag: u32,
+) -> Result<(), ui::UiError> {
+   let platform = crate::platform().ok_or(ui::UiError::NotOnThisPlatform)?;
+   let mut hooks = lock(&MESSAGE_KEYS);
+   if hooks.is_empty() {
+      platform.message_keys(true).map_err(refusal)?;
+   }
+   hooks.push(KeyHook { id, session, tag });
+   drop(hooks);
+   Ok(())
+}
+
+pub(crate) fn remove_message_keys(id: u64) {
+   let mut hooks = lock(&MESSAGE_KEYS);
+   hooks.retain(|hook| hook.id != id);
+   if hooks.is_empty()
+      && let Some(platform) = crate::platform()
+   {
+      let _ = platform.message_keys(false);
+   }
+}
+
+#[must_use]
+pub fn message_key(channel: u64, up: bool, shift: bool) -> Option<MessageStart> {
+   let hooks = lock(&MESSAGE_KEYS).clone();
+   hooks.into_iter().find_map(|hook| {
+      let session = hook.session.upgrade()?;
+      let start = session
+         .blocking(async |accessor, exports| {
+            let Some(handler) = exports.keys.as_ref() else {
+               return Ok(None);
+            };
+            handler
+               .call_message_key(accessor, hook.tag, channel, Arrow { up, shift })
+               .await
+         })
+         .flatten()?;
+      Some(match start {
+         WasmStart::Reply(message) => {
+            MessageStart {
+               gesture: Gesture::Reply,
+               message,
+            }
+         },
+         WasmStart::Edit(message) => {
+            MessageStart {
+               gesture: Gesture::Edit,
+               message,
+            }
+         },
+      })
+   })
 }
 
 #[derive(Clone)]

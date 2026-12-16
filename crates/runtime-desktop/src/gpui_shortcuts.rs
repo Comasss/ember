@@ -164,6 +164,23 @@ unsafe fn detour(window: *mut c_void, event: *mut u8, app: *mut c_void) -> (bool
          // SAFETY: forwards the host's live window, owned event, and app.
          return unsafe { original(window, event, app) };
       }
+      let arrow = if ctrl && alt == 0 && !extra_modifier && !ptr.is_null() {
+         // SAFETY: the key string owns len live bytes until the event is dropped.
+         match unsafe { std::slice::from_raw_parts(ptr, len) } {
+            b"up" => Some(true),
+            b"down" => Some(false),
+            _ => None,
+         }
+      } else {
+         None
+      };
+      if let Some(up) = arrow
+         && crate::double_click::message_key(up, shift == 1, window, app.cast())
+      {
+         // SAFETY: this call takes ownership of the same input the original would drop.
+         unsafe { (DROP_EVENT.wait())(event) };
+         return (false, true);
+      }
       if (ctrl || alt == 1) && !extra_modifier && !alt_gr()
          && (1..=32).contains(&len) && !ptr.is_null()
       {

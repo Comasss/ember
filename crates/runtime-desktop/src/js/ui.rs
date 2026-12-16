@@ -3257,7 +3257,8 @@ pub fn run_shortcut(engine: &Engine, shortcut: &Shortcut) {
    });
 }
 
-/// `phoenix.ui.onEvent`. Desktop sends `rowDoubleTap`, on message rows.
+/// `phoenix.ui.onEvent`. Desktop sends `rowDoubleTap`, on message rows, and
+/// `messageKey`, on Ctrl with Up or Down.
 fn on_event<'js>(
    ctx: &Ctx<'js>,
    plugin: &str,
@@ -3269,6 +3270,9 @@ fn on_event<'js>(
    let Some(registry) = ctx.userdata::<Desktop<'js>>() else {
       return noop_handle(ctx);
    };
+   if event == "messageKey" {
+      return on_message_key(ctx, &registry, plugin, handler);
+   }
    if event != "rowDoubleTap" {
       return noop_handle(ctx);
    }
@@ -3283,6 +3287,67 @@ fn on_event<'js>(
          taps.retain(|(held, ..)| *held != id);
          double_click::set_active(!taps.is_empty());
       }
+   })
+}
+
+fn on_message_key<'js>(
+   ctx: &Ctx<'js>,
+   registry: &Desktop<'js>,
+   plugin: &str,
+   handler: Function<'js>,
+) -> rquickjs::Result<Function<'js>> {
+   static NEXT_KEY: AtomicU64 = AtomicU64::new(1);
+
+   let id = NEXT_KEY.fetch_add(1, Ordering::Relaxed);
+   let mut keys = registry.message_keys.borrow_mut();
+   keys.push((id, plugin.to_owned(), handler));
+   double_click::set_js_keys_active(true);
+   drop(keys);
+   Function::new(ctx.clone(), move |ctx: Ctx<'js>| {
+      if let Some(registry) = ctx.userdata::<Desktop<'js>>() {
+         let mut keys = registry.message_keys.borrow_mut();
+         keys.retain(|(held, ..)| *held != id);
+         double_click::set_js_keys_active(!keys.is_empty());
+      }
+   })
+}
+
+/// Runs the `messageKey` handlers for Ctrl with Up (`up`) or Down pressed
+/// while `channel` was open, and returns the `reply` or `edit` and message
+/// one asked for with `ev.reply(id)` or `ev.edit(id)`.
+pub fn message_key(engine: &Engine, channel: u64, up: bool, shift: bool) -> Option<(String, u64)> {
+   engine.with(|ctx| {
+      let handlers = ctx
+         .userdata::<Desktop<'_>>()?
+         .message_keys
+         .borrow()
+         .iter()
+         .map(|(_, plugin, handler)| (plugin.clone(), handler.clone()))
+         .collect::<Vec<_>>();
+      let started = Rc::new(RefCell::new(None::<(String, u64)>));
+      for (plugin, handler) in handlers {
+         let ev = Object::new(ctx.clone()).ok()?;
+         ev.set("key", if up { "up" } else { "down" }).ok()?;
+         ev.set("shift", shift).ok()?;
+         ev.set("channelId", channel.to_string()).ok()?;
+         for item in ["reply", "edit"] {
+            let into = Rc::clone(&started);
+            let start = Function::new(ctx.clone(), move |message: String| {
+               if let Ok(message) = message.parse::<u64>() {
+                  *into.borrow_mut() = Some((item.to_owned(), message));
+               }
+            })
+            .ok()?;
+            ev.set(item, start).ok()?;
+         }
+         if let Err(err) = handler.call::<_, Value<'_>>((ev,)).catch(&ctx) {
+            log::error!("[{plugin}] onEvent messageKey: {err}");
+         }
+         if started.borrow().is_some() {
+            break;
+         }
+      }
+      started.take()
    })
 }
 

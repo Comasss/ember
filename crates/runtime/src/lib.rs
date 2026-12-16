@@ -95,6 +95,7 @@ pub use platform::{
    LookError,
    MenuEntry,
    MenuTarget,
+   MessageStart,
    MountSlot,
    Notice,
    PageEvent,
@@ -703,6 +704,16 @@ pub fn wasm_sticker_pick(sticker: u64, channel: Option<u64>) -> bool {
 #[must_use]
 pub fn wasm_double_tap(message: &str, modifiers: Option<TapModifiers>) -> Option<Gesture> {
    wasm::actions::double_tapped(message, modifiers)
+}
+
+/// What the wasm plugins asking about message keys start.
+///
+/// The key is Ctrl with Up (`up`) or Down, with Shift or without, pressed
+/// while `channel` was open. Blocks on each plugin in turn, and the first
+/// answer wins.
+#[must_use]
+pub fn wasm_message_key(channel: u64, up: bool, shift: bool) -> Option<MessageStart> {
+   wasm::actions::message_key(channel, up, shift)
 }
 
 /// Asks wasm plugins registered with `ui.hook-voice-join-requests` whether joining

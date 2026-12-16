@@ -105,6 +105,64 @@ pub fn set_wasm_active(active: bool) {
    WASM_ACTIVE.store(active, Ordering::Release);
 }
 
+static KEYS_ACTIVE: AtomicBool = AtomicBool::new(false);
+static JS_KEYS_ACTIVE: AtomicBool = AtomicBool::new(false);
+
+/// Whether a wasm plugin asks about Ctrl with Up or Down.
+pub fn set_keys_active(active: bool) {
+   KEYS_ACTIVE.store(active, Ordering::Release);
+}
+
+/// Whether a JS plugin listens for `messageKey`.
+pub fn set_js_keys_active(active: bool) {
+   JS_KEYS_ACTIVE.store(active, Ordering::Release);
+}
+
+/// The JS plugins' start, then the wasm plugins', for a message key.
+fn key_start(channel: u64, up: bool, shift: bool) -> Option<(String, u64)> {
+   let js = JS_KEYS_ACTIVE
+      .load(Ordering::Acquire)
+      .then(phoenix_runtime::engine)
+      .flatten()
+      .and_then(|engine| crate::js::ui::message_key(&engine, channel, up, shift));
+   js.or_else(|| {
+      if !KEYS_ACTIVE.load(Ordering::Acquire) {
+         return None;
+      }
+      let start = phoenix_runtime::wasm_message_key(channel, up, shift)?;
+      let item = match start.gesture {
+         Gesture::Reply => "reply",
+         Gesture::Edit => "edit",
+      };
+      Some((item.to_owned(), start.message))
+   })
+}
+
+/// What a wasm plugin starts for Ctrl with Up (`up`) or Down, with Shift or
+/// without, run with the key-down's window and app. Whether one ran, so the
+/// key is Discord's when none did.
+pub fn message_key(up: bool, shift: bool, window: *const c_void, app: *mut u8) -> bool {
+   if !KEYS_ACTIVE.load(Ordering::Acquire) && !JS_KEYS_ACTIVE.load(Ordering::Acquire) {
+      return false;
+   }
+   #[cfg(any(x86_desktop, arm64_desktop))]
+   let channel = crate::composer::input::drawn_channel();
+   #[cfg(not(any(x86_desktop, arm64_desktop)))]
+   let channel = None::<u64>;
+   let Some(channel) = channel else {
+      return false;
+   };
+   let Some((item, message)) = key_start(channel, up, shift) else {
+      return false;
+   };
+   if !pane::run_in(&item, message, channel, window, app) {
+      log::warn!("message key: no chat pane drew channel {channel}");
+   }
+   // A start the plugin answered takes the key even when no pane ran it, so
+   // one press never does two things.
+   true
+}
+
 fn active() -> bool {
    ACTIVE.load(Ordering::Acquire) || WASM_ACTIVE.load(Ordering::Acquire)
 }
@@ -270,14 +328,6 @@ pub mod pane {
    /// Runs `item` (`reply` or `edit`) on `message` in its row's pane, with the
    /// click's window and app. Whether it ran.
    pub fn run(item: &str, message: u64, window: *const c_void, app: *mut u8) -> bool {
-      let Some(commands) = COMMANDS.get() else {
-         return false;
-      };
-      let handler = match item {
-         "reply" => commands.reply,
-         "edit" => commands.edit,
-         _ => return false,
-      };
       let Some(handle) = PANES
          .lock()
          .unwrap_or_else(PoisonError::into_inner)
@@ -285,6 +335,55 @@ pub mod pane {
          .copied()
       else {
          return false;
+      };
+      run_with(handle, item, message, window, app)
+   }
+
+   /// Whether Reply and Edit were found in this build.
+   pub fn located() -> bool {
+      COMMANDS.get().is_some()
+   }
+
+   /// Runs `item` on `message` as [`run`] does, in the pane that drew its
+   /// row, or else in the pane that drew the newest row of `channel`, for a
+   /// key pressed on a message scrolled out of sight.
+   pub fn run_in(
+      item: &str,
+      message: u64,
+      channel: u64,
+      window: *const c_void,
+      app: *mut u8,
+   ) -> bool {
+      let handle = {
+         let panes = PANES.lock().unwrap_or_else(PoisonError::into_inner);
+         panes.get(&message).copied().or_else(|| {
+            let wanted = format!("\"channel_id\":\"{channel}\"");
+            panes
+               .iter()
+               .filter(|(id, _)| {
+                  crate::rows::json(**id).is_some_and(|json| json.contains(&wanted))
+               })
+               .max_by_key(|(id, _)| **id)
+               .map(|(_, handle)| *handle)
+         })
+      };
+      handle.is_some_and(|handle| run_with(handle, item, message, window, app))
+   }
+
+   fn run_with(
+      handle: Handle,
+      item: &str,
+      message: u64,
+      window: *const c_void,
+      app: *mut u8,
+   ) -> bool {
+      let Some(commands) = COMMANDS.get() else {
+         return false;
+      };
+      let handler = match item {
+         "reply" => commands.reply,
+         "edit" => commands.edit,
+         _ => return false,
       };
       // SAFETY: the handler the menu item calls, `(pane, &app, &message,
       // window)`. It upgrades the pane handle and does nothing once the pane

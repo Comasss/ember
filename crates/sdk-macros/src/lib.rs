@@ -509,6 +509,34 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
          },
       },
       Handler {
+         export:  "message-key-handler",
+         grant:   None,
+         methods: &["message_key"],
+         items:   quote! {
+            /// Ctrl (Command on macOS) and Up or Down, with or without Shift,
+            /// pressed while `channel` was open. A start answered runs and
+            /// Discord never sees the key. Asked on Discord's UI thread.
+            fn message_key(
+               _tag: Tag,
+               _channel: u64,
+               _key: #handlers::message_key_handler::Arrow,
+            ) -> Option<#handlers::message_key_handler::MessageStart> {
+               None
+            }
+         },
+         forward: quote! {
+            impl #handlers::message_key_handler::Guest for EmberExports {
+               fn message_key(
+                  tag: u32,
+                  channel: u64,
+                  key: #handlers::message_key_handler::Arrow,
+               ) -> Option<#handlers::message_key_handler::MessageStart> {
+                  <#ty as Plugin>::message_key(Tag::try_from(tag).ok()?, channel, key)
+               }
+            }
+         },
+      },
+      Handler {
          export:  "account-handler",
          grant:   None,
          methods: &["account_switched"],

@@ -815,6 +815,13 @@ pub enum Gesture {
    Edit,
 }
 
+/// What a message key starts: Discord's Reply or Edit on a message.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MessageStart {
+   pub gesture: Gesture,
+   pub message: u64,
+}
+
 /// Keyboard state captured before dispatching a desktop double click.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct TapModifiers {
@@ -1157,6 +1164,12 @@ pub trait Platform: Sync {
 
    /// Turns double taps on messages on or off. On, each reaches [`crate::wasm_double_tap`].
    fn double_taps(&self, _on: bool) -> Result<(), UiRefusal> {
+      Err(UiRefusal::NotOnThisPlatform)
+   }
+
+   /// Turns Ctrl with Up or Down on or off. On, each press reaches
+   /// [`crate::wasm_message_key`] before Discord sees it.
+   fn message_keys(&self, _on: bool) -> Result<(), UiRefusal> {
       Err(UiRefusal::NotOnThisPlatform)
    }
 

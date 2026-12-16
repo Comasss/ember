@@ -1159,6 +1159,19 @@ impl Platform for Desktop {
       Ok(())
    }
 
+   fn message_keys(&self, on: bool) -> Result<(), UiRefusal> {
+      // The key-down dispatch is found on x86-64 and macOS builds only.
+      #[cfg(any(x86_desktop, target_os = "macos"))]
+      let ready = gpui_shortcuts::ready() && double_click::pane::located();
+      #[cfg(not(any(x86_desktop, target_os = "macos")))]
+      let ready = false;
+      if on && !ready {
+         return Err(UiRefusal::NotFoundInThisBuild);
+      }
+      double_click::set_keys_active(on);
+      Ok(())
+   }
+
    fn voice_joins(&self, on: bool) -> Result<(), UiRefusal> {
       #[cfg(any(x86_desktop, arm64_desktop))]
       {
