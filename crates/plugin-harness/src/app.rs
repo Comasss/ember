@@ -2135,6 +2135,16 @@ impl Setting<'_> {
       self.app.settle();
    }
 
+   /// Presses it, when it is a button.
+   ///
+   /// # Panics
+   ///
+   /// When the plugin is still running ten seconds later.
+   pub fn press(&self) {
+      phoenix_runtime::press(self.app.session.name(), self.key);
+      self.app.settle();
+   }
+
    /// Types `value` into it.
    ///
    /// # Panics
