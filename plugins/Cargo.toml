@@ -30,6 +30,7 @@ members  = [
   "ignore-calls",
   "member-count",
   "message-latency",
+  "message-link-embeds",
   "message-tags",
   "more-quick-reactions",
   "native-titlebar",

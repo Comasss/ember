@@ -33,6 +33,7 @@ mod hide_composer_buttons;
 mod ignore_calls;
 mod member_count;
 mod message_latency;
+mod message_link_embeds;
 mod message_tags;
 mod more_quick_reactions;
 mod native_titlebar;

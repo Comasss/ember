@@ -346,6 +346,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "message-link-embeds"
+version = "1.0.0"
+dependencies = [
+ "ember-sdk",
+]
+
+[[package]]
 name = "message-tags"
 version = "0.1.0"
 dependencies = [
