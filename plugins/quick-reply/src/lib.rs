@@ -6,7 +6,8 @@
 //! next message up or down. Past the newest message the key is Discord's, so
 //! the reply stays open where Vencord closes it: Escape closes it. Whether the
 //! reply pings is Discord's own default, since Phoenix's Reply takes no
-//! choice, and a message out of sight is not scrolled to.
+//! choice, and a message out of sight is not scrolled to. It starts off
+//! until a client with Phoenix access has run its keys.
 
 use std::{
    cell::RefCell,
@@ -275,6 +276,7 @@ struct QuickReply;
    description: "Reply with Ctrl+Up and Ctrl+Down, edit your messages with Ctrl+Shift+Up and \
                  Ctrl+Shift+Down",
    version: "1.0.0",
+   enabled: false,
    author: "Ember, based on Vencord's QuickReply by fawn, V and pylix",
 )]
 impl Plugin for QuickReply {
