@@ -1095,6 +1095,42 @@ impl App {
          .collect()
    }
 
+   /// The row the plugin added to the menu on a channel in the channel list.
+   ///
+   /// # Panics
+   ///
+   /// When the plugin added none.
+   #[must_use]
+   pub fn channel_action(&self) -> PlaceAction<'_> {
+      self.place_action(MenuTarget::Channel)
+   }
+
+   /// The row the plugin added to the menu on a server in the server list.
+   ///
+   /// # Panics
+   ///
+   /// When the plugin added none.
+   #[must_use]
+   pub fn server_action(&self) -> PlaceAction<'_> {
+      self.place_action(MenuTarget::Guild)
+   }
+
+   fn place_action(&self, target: MenuTarget) -> PlaceAction<'_> {
+      let (id, label) = RECORDER.action(target).unwrap_or_else(|| {
+         panic!(
+            "no {target:?} menu row as {}, the plugin called:\n{}",
+            self.host,
+            self.session.trace().join("\n")
+         )
+      });
+      PlaceAction {
+         app: self,
+         id,
+         label,
+         target,
+      }
+   }
+
    /// The button the plugin mounted in `slot`.
    ///
    /// # Panics
@@ -1395,6 +1431,12 @@ impl App {
    #[must_use]
    pub fn copied(&self) -> Vec<String> {
       RECORDER.copied()
+   }
+
+   /// What the plugin put in the message box, oldest first.
+   #[must_use]
+   pub fn composed(&self) -> Vec<String> {
+      RECORDER.composed()
    }
 
    /// The plugin's setting `key`, as its settings page changes it.
@@ -1974,6 +2016,43 @@ impl UserAction<'_> {
    /// When the plugin is still running ten seconds later.
    pub fn press(&self, user: User) {
       phoenix_runtime::wasm_menu_press(self.id, None, MenuTarget::User, user.0);
+      self.app.settle();
+   }
+}
+
+/// A plugin's row in the menu on a channel or a server.
+pub struct PlaceAction<'app> {
+   app:    &'app App,
+   id:     u64,
+   label:  String,
+   target: MenuTarget,
+}
+
+impl PlaceAction<'_> {
+   #[must_use]
+   pub fn label(&self) -> &str {
+      &self.label
+   }
+
+   /// Whether the row shows in the menu on channel or server `id`.
+   ///
+   /// # Panics
+   ///
+   /// When the plugin could not be asked.
+   #[must_use]
+   pub fn shown_on(&self, id: u64) -> bool {
+      phoenix_runtime::wasm_menu_asked(self.id, self.target, id)
+         .expect("the plugin answers whether its row shows")
+   }
+
+   /// Presses the row in the menu on channel or server `id` and waits for
+   /// the plugin to finish with it.
+   ///
+   /// # Panics
+   ///
+   /// When the plugin is still running ten seconds later.
+   pub fn press(&self, id: u64) {
+      phoenix_runtime::wasm_menu_press(self.id, None, self.target, id);
       self.app.settle();
    }
 }

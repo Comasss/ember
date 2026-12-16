@@ -28,6 +28,7 @@ pub use app::{
    Message,
    Method,
    Panel,
+   PlaceAction,
    Posted,
    Read,
    Received,

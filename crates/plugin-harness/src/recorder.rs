@@ -99,6 +99,8 @@ struct State {
    /// The links the plugins opened in the browser.
    opened:   Vec<String>,
    copied:   Vec<String>,
+   /// What the plugins put in the message box, oldest first.
+   composed: Vec<String>,
    /// The banners the plugins showed, as title and body.
    banners:  Vec<(String, String)>,
    /// The themes and fonts the plugins have on.
@@ -230,6 +232,7 @@ impl Recorder {
             toasts:   Vec::new(),
             opened:   Vec::new(),
             copied:   Vec::new(),
+            composed: Vec::new(),
             banners:  Vec::new(),
             looks:    Vec::new(),
             tweaks:   Vec::new(),
@@ -332,6 +335,10 @@ impl Recorder {
 
    pub fn copied(&self) -> Vec<String> {
       self.with(|state| state.copied.clone())
+   }
+
+   pub fn composed(&self) -> Vec<String> {
+      self.with(|state| state.composed.clone())
    }
 
    pub fn picks_waiting(&self) -> bool {
@@ -743,6 +750,7 @@ impl Platform for Recorder {
 
    fn insert_composer(&self, text: &str) -> Result<(), UiRefusal> {
       record(format!("insert_composer {text:?}"));
+      self.with(|state| state.composed.push(text.to_owned()));
       Ok(())
    }
 
