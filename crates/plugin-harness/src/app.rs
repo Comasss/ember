@@ -150,6 +150,13 @@ pub enum Api {
    ChannelRead {
       channel: u64,
    },
+   /// A read of message `message` in channel `channel` by the messages
+   /// around it, which answers it, by `someone`, saying `linked message
+   /// {message}`.
+   Around {
+      channel: u64,
+      message: u64,
+   },
    /// One with no name here yet.
    Other {
       method: Method,
@@ -249,6 +256,15 @@ impl Api {
          && let Ok(user) = user.parse()
       {
          return Some(Self::Profile { user });
+      }
+      if let (Method::Get, ["channels", channel, messages]) = (method, &parts[..])
+         && let Some(("messages", query)) = messages.split_once('?')
+         && let Some(around) = query
+            .split('&')
+            .find_map(|pair| pair.strip_prefix("around="))
+         && let (Ok(channel), Ok(message)) = (channel.parse(), around.parse())
+      {
+         return Some(Self::Around { channel, message });
       }
       if let (Method::Get, ["guilds", server, "roles"]) = (method, &parts[..])
          && let Ok(server) = server.parse()
@@ -364,6 +380,12 @@ impl Api {
                   username: "stranger",
                },
             })
+         },
+         Self::Around { channel, message } => {
+            let linked = Message::new(message)
+               .in_channel(channel)
+               .saying(&format!("linked message {message}"));
+            serde_json::to_vec(&[linked])
          },
          Self::Roles { server } => {
             serde_json::to_vec(&[
@@ -1181,6 +1203,10 @@ impl Message {
    fn json(&self) -> String {
       serde_json::to_string(self).expect("a message's fields are strings and a bool")
    }
+
+   fn id(&self) -> u64 {
+      self.id.parse().expect("a message's id is a number")
+   }
 }
 
 /// The plugin under test, started and on.
@@ -1454,6 +1480,11 @@ impl App {
          let _ = discord::run_response_hooks(watched, status, Vec::new());
       }
       self.settle();
+   }
+
+   /// Puts `message` on screen, where the plugin finds it as Discord drew it.
+   pub fn draw(&self, message: &Message) {
+      RECORDER.draw(message.id(), message.json());
    }
 
    /// The banners the plugin showed, oldest first.

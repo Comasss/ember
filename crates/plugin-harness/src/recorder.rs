@@ -15,6 +15,7 @@ use std::{
    path::Path,
    str::FromStr,
    sync::{
+      Arc,
       Mutex,
       MutexGuard,
       PoisonError,
@@ -101,6 +102,8 @@ struct State {
    copied:   Vec<String>,
    /// What the plugins put in the message box, oldest first.
    composed: Vec<String>,
+   /// The messages on screen, by id, as JSON.
+   drawn:    Vec<(u64, String)>,
    /// The banners the plugins showed, as title and body.
    banners:  Vec<(String, String)>,
    /// The themes and fonts the plugins have on.
@@ -233,6 +236,7 @@ impl Recorder {
             opened:   Vec::new(),
             copied:   Vec::new(),
             composed: Vec::new(),
+            drawn: Vec::new(),
             banners:  Vec::new(),
             looks:    Vec::new(),
             tweaks:   Vec::new(),
@@ -339,6 +343,11 @@ impl Recorder {
 
    pub fn composed(&self) -> Vec<String> {
       self.with(|state| state.composed.clone())
+   }
+
+   /// Puts message `id`, `json`, on screen.
+   pub fn draw(&self, id: u64, json: String) {
+      self.with(|state| state.drawn.push((id, json)));
    }
 
    pub fn picks_waiting(&self) -> bool {
@@ -527,6 +536,17 @@ impl Platform for Recorder {
    fn gateway(&self, _store: *mut c_void) {}
 
    fn started(&self, _first_run: bool, _plugins: &[String]) {}
+
+   fn drawn_message(&self, id: u64) -> Option<Arc<str>> {
+      self.with(|state| {
+         state
+            .drawn
+            .iter()
+            .rev()
+            .find(|(drawn, _)| *drawn == id)
+            .map(|(_, json)| Arc::from(json.as_str()))
+      })
+   }
 
    fn here(&self) -> Here {
       Here {
