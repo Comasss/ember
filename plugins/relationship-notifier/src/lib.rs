@@ -267,14 +267,14 @@ async fn user_name(id: u64) -> String {
 /// What the cache says the account is in and who it knows.
 async fn read_cache() -> Snapshot {
    let mut now = Snapshot::default();
-   for guild in rows("SELECT CAST(v AS TEXT) FROM guilds").await {
-      let Some(id) = guild.get("id").as_ref().and_then(snowflake).or_else(|| {
-         guild
-            .get("properties")
-            .and_then(|props| props.get("id"))
-            .as_ref()
-            .and_then(snowflake)
-      }) else {
+   // A guild row keeps its id in the key.
+   for guild in rows("SELECT json_set(CAST(v AS TEXT), '$.ember_key', k) FROM guilds").await {
+      let Some(id) = guild
+         .get("ember_key")
+         .as_ref()
+         .and_then(snowflake)
+         .or_else(|| guild.get("id").as_ref().and_then(snowflake))
+      else {
          continue;
       };
       let name = guild
