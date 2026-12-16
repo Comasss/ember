@@ -2,7 +2,7 @@
 //! in it, from the menu on the server.
 //!
 //! A port of [Vencord's ServerInfo](https://github.com/Vendicated/Vencord/tree/main/src/plugins/serverInfo)
-//! by Ven and Nuckyz. The lists only hold members Discord has loaded, ignored
+//! by V and Nuckyz. The lists only hold members Discord has loaded, ignored
 //! users aren't listed, and the icon and banner don't open in a viewer.
 //! Desktop only: phones have no menu on servers.
 
@@ -292,7 +292,7 @@ struct ServerInfo;
    description: "Adds Server Info to the menu on a server, with its owner, dates, boosts and \
                  the friends you have in it (Desktop)",
    version: "1.0.0",
-   author: "Ember, based on Vencord's ServerInfo by Ven and Nuckyz",
+   author: "Ember, based on Vencord's ServerInfo by V and Nuckyz",
 )]
 impl Plugin for ServerInfo {
    async fn init() -> Result<(), String> {

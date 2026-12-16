@@ -2,7 +2,7 @@
 //! roles of a server, from the menu on each.
 //!
 //! A port of [Vencord's PermissionsViewer](https://github.com/Vendicated/Vencord/tree/main/src/plugins/permissionsViewer)
-//! by Nuckyz and Ven. The menu on a person shows their permissions in the
+//! by Nuckyz and V. The menu on a person shows their permissions in the
 //! server open on screen, as Ember's menus don't say which server a person was
 //! right clicked in. There is no button in the profile popout. Desktop only:
 //! phones have no menus on people, channels or servers.
@@ -426,7 +426,7 @@ struct PermissionsViewer;
    platform: ["desktop"],
    description: "Adds View Permissions to the menus on people, channels and servers (Desktop)",
    version: "1.0.0",
-   author: "Ember, based on Vencord's PermissionsViewer by Nuckyz and Ven",
+   author: "Ember, based on Vencord's PermissionsViewer by Nuckyz and V",
 )]
 impl Plugin for PermissionsViewer {
    async fn init() -> Result<(), String> {

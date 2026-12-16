@@ -2,7 +2,7 @@
 //! phone, browser or console.
 //!
 //! A port of [Vencord's PlatformIndicators](https://github.com/Vendicated/Vencord/tree/main/src/plugins/platformIndicators)
-//! by kemo, sunnie, Nuckyz and Ven. Each mark takes the color of the status on
+//! by kemo, sunnie, Nuckyz and V. Each mark takes the color of the status on
 //! that device. Profiles get no badges, and your own devices aren't marked.
 
 use std::{
@@ -172,7 +172,7 @@ struct PlatformIndicators;
    tags: Hook,
    description: "Marks people's names with the devices they're online on",
    version: "1.0.0",
-   author: "Ember, based on Vencord's PlatformIndicators by kemo, sunnie, Nuckyz and Ven",
+   author: "Ember, based on Vencord's PlatformIndicators by kemo, sunnie, Nuckyz and V",
 )]
 impl Plugin for PlatformIndicators {
    async fn init() -> Result<(), String> {
