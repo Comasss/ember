@@ -825,6 +825,7 @@ impl Event {
 
 const SUPPRESS_EMBEDS: u64 = 1 << 2;
 const SUPPRESS_NOTIFICATIONS: u64 = 1 << 12;
+const IS_VOICE_MESSAGE: u64 = 1 << 13;
 
 #[derive(Serialize, Deserialize)]
 struct Reference {
@@ -850,6 +851,8 @@ pub enum Read {
    Profile { user: u64 },
    /// The badges `user` has and could earn.
    Badges { user: u64 },
+   /// The newest messages of `channel`, as opening it loads them.
+   History { channel: u64 },
 }
 
 /// A banner a plugin showed.
@@ -978,6 +981,12 @@ impl Received {
    #[must_use]
    pub const fn decorated(&self) -> bool {
       self.author.avatar_decoration_data.is_some()
+   }
+
+   /// The names of its files.
+   #[must_use]
+   pub fn files(&self) -> Vec<&str> {
+      self.attachments.iter().map(|file| file.filename.as_str()).collect()
    }
 
    /// The names of its files that are hidden behind a spoiler.
@@ -1155,6 +1164,8 @@ impl Message {
          Some("jpg" | "jpeg") => "image/jpeg",
          Some("gif") => "image/gif",
          Some("mp4") => "video/mp4",
+         Some("ogg") => "audio/ogg",
+         Some("txt") => "text/plain; charset=utf-8",
          _ => "application/octet-stream",
       };
       self.files.push(File {
@@ -1192,6 +1203,13 @@ impl Message {
       self.flags |= SUPPRESS_EMBEDS;
       self.embeds.clear();
       self
+   }
+
+   /// A voice message, its recording attached as `voice-message.ogg`.
+   #[must_use]
+   pub fn voice(mut self) -> Self {
+      self.flags |= IS_VOICE_MESSAGE;
+      self.file("voice-message.ogg")
    }
 
    /// The snowflake the sending client made up, which dates the send.
@@ -1249,6 +1267,26 @@ impl App {
             self.session.trace().join("\n")
          )
       });
+      Action {
+         app: self,
+         id,
+         label,
+      }
+   }
+
+   /// The plugin's message menu row labelled `label`, for a plugin with more
+   /// than one.
+   ///
+   /// # Panics
+   ///
+   /// When the plugin added no such row.
+   #[must_use]
+   pub fn action_labelled(&self, label: &str) -> Action<'_> {
+      let (id, label) = RECORDER
+         .actions(MenuTarget::Message)
+         .into_iter()
+         .find(|(_, held)| held == label)
+         .unwrap_or_else(|| panic!("no message menu row {label:?} as {}", self.host));
       Action {
          app: self,
          id,
@@ -1429,6 +1467,29 @@ impl App {
       Some(serde_json::from_slice(&body).expect("the plugin leaves a message"))
    }
 
+   /// What the account's edit of its message `message` in the open channel
+   /// to `text` goes out as once the plugin has seen the request, or `None`
+   /// when the plugin keeps it from Discord.
+   ///
+   /// # Panics
+   ///
+   /// When the plugin leaves a body with no text.
+   #[must_use]
+   pub fn edit(&self, message: u64, text: &str) -> Option<String> {
+      let channel = RECORDER.discord(|discord| discord.open()).unwrap_or(1);
+      let url = format!("https://discord.com/api/v9/channels/{channel}/messages/{message}");
+      let body = serde_json::json!({ "content": text }).to_string().into_bytes();
+      let action = discord::observe_request("PATCH", &url, &[], &body).now_or_pass();
+      self.session.wait().expect("the plugin settles");
+      let body = match action {
+         RequestAction::Pass => body,
+         RequestAction::Replace(body) => body,
+         RequestAction::Drop | RequestAction::Respond { .. } => return None,
+      };
+      let sent = serde_json::from_slice::<serde_json::Value>(&body).expect("the edit is JSON");
+      Some(sent["content"].as_str().expect("the edit has text").to_owned())
+   }
+
    /// The body of the client's own `POST` to `endpoint` of the open channel
    /// as the plugin left it, or `None` when the plugin kept it from Discord.
    fn outgoing(&self, endpoint: &str, body: Vec<u8>) -> Option<Vec<u8>> {
@@ -1460,6 +1521,9 @@ impl App {
          Read::Quests => "https://discord.com/api/v9/quests/@me".to_owned(),
          Read::Profile { user } => format!("https://discord.com/api/v9/users/{user}/profile"),
          Read::Badges { user } => format!("https://discord.com/api/v9/users/{user}/badges"),
+         Read::History { channel } => {
+            format!("https://discord.com/api/v9/channels/{channel}/messages?limit=50")
+         },
       };
       let sent = serde_json::to_vec(answer).expect("the answer is JSON");
       let got = match discord::watch_response("GET", &url) {
@@ -1570,6 +1634,12 @@ impl App {
    pub fn web(&self, url: &str, status: u16, body: &impl Serialize) {
       let body = serde_json::to_vec(body).expect("the answer is JSON");
       RECORDER.web(url, status, body);
+   }
+
+   /// Has every site whose URL starts with `url` answer the plugin's HTTP
+   /// requests with `status` and `text` as it is, like a file's contents.
+   pub fn web_text(&self, url: &str, status: u16, text: &str) {
+      RECORDER.web(url, status, text.as_bytes().to_vec());
    }
 
    /// Runs the plugin's slash command `name` with `typed` after it, and
