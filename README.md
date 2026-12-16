@@ -134,6 +134,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`quick-delete`](plugins/quick-delete) | Adds a message action that deletes your message without asking to confirm | all |
 | [`quick-mention`](plugins/quick-mention) | Adds a message action that mentions the message's author in the message box. From Vencord's [QuickMention](https://github.com/Vendicated/Vencord/tree/main/src/plugins/quickMention) | all |
 | [`read-all`](plugins/read-all) | Adds a button under Home in the server list that marks every server as read (Desktop) | desktop |
+| [`relationship-notifier`](plugins/relationship-notifier) | Tells you when a friend, a group DM or a server removes you, also of removals while Discord was closed. From Vencord's [RelationshipNotifier](https://github.com/Vendicated/Vencord/tree/main/src/plugins/relationshipNotifier) | all |
 | [`reverse-image-search`](plugins/reverse-image-search) | Searches the web for an image in a message, from the message menu. Warning: Opens the image's link on the search engine you pick. | all |
 | [`scroll-speed-fix`](plugins/scroll-speed-fix) | Fixes slow mouse wheel scrolling in messages and DMs when Discord is zoomed in (Linux desktop) | linux |
 | [`send-and-forget`](plugins/send-and-forget) | Stays in the current channel after forwarding a message to one channel or DM (Desktop) | desktop |

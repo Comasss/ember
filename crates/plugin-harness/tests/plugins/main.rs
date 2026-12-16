@@ -51,6 +51,7 @@ mod questify;
 mod quick_delete;
 mod quick_mention;
 mod read_all;
+mod relationship_notifier;
 mod reverse_image_search;
 mod scroll_speed_fix;
 mod send_and_forget;
