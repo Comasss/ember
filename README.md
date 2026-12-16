@@ -153,7 +153,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`unsuppress-embeds`](plugins/unsuppress-embeds) | Suppresses or unsuppresses embeds on messages from the message menu | all |
 | [`valid-user`](plugins/valid-user) | Fixes mentions of people Phoenix hasn't loaded showing up as @unknown-user | all |
 | [`view-icons`](plugins/view-icons) | Lets you copy and save avatars opened in the media viewer (Desktop) | desktop |
-| [`view-raw`](plugins/view-raw) | Opens a message's raw text and JSON in a viewer | all |
+| [`view-raw`](plugins/view-raw) | Opens the raw text and JSON of a message, and on Desktop of a channel or a server, in a viewer. Its channel and server menus are from Vencord's [ViewRaw](https://github.com/Vendicated/Vencord/tree/main/src/plugins/viewRaw) | all |
 | [`voice-indicator`](plugins/voice-indicator) | Shows a speaker icon next to the name of anyone in a voice channel you can see | all |
 
 </details>
