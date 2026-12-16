@@ -10,6 +10,7 @@ members  = [
   "canary",
   "clear-urls",
   "collapse-channels",
+  "copy-file-contents",
   "copy-user-urls",
   "ctrl-enter-send",
   "dearrow",
@@ -26,6 +27,7 @@ members  = [
   "gif-paste",
   "gif-shuffle",
   "global-badges",
+  "hide-attachments",
   "hide-composer-buttons",
   "ignore-calls",
   "member-count",
@@ -72,10 +74,12 @@ members  = [
   "text-replace",
   "translate",
   "typing-indicator",
+  "unindent",
   "unsuppress-embeds",
   "valid-user",
   "view-icons",
   "view-raw",
+  "voice-download",
   "voice-indicator",
 ]
 resolver = "3"

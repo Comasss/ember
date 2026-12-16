@@ -97,6 +97,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`call-timer`](plugins/call-timer) | Shows how long you have been in a voice call (Desktop, after a restart) | desktop |
 | [`clear-urls`](plugins/clear-urls) | Removes tracking parameters from links you send and receive | all |
 | [`collapse-channels`](plugins/collapse-channels) | Collapses the channel list to the server rail and brings it back, from a header button or a shortcut | desktop |
+| [`copy-file-contents`](plugins/copy-file-contents) | Copy the text of a file attached to a message. From Vencord's [CopyFileContents](https://github.com/Vendicated/Vencord/tree/main/src/plugins/copyFileContents) | all |
 | [`copy-user-urls`](plugins/copy-user-urls) | Adds Copy User URL to the menu on a person (Desktop). From Vencord's [CopyUserURLs](https://github.com/Vendicated/Vencord/tree/main/src/plugins/copyUserURLs) | desktop |
 | [`ctrl-enter-send`](plugins/ctrl-enter-send) | Enter starts a new line and Ctrl+Enter sends (Desktop) | desktop |
 | [`dearrow`](plugins/dearrow) | Replaces YouTube titles and thumbnails in embeds using DeArrow. Warning: Sends the YouTube videos you see to DeArrow (sponsor.ajay.app). | all |
@@ -112,6 +113,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`gif-paste`](plugins/gif-paste) | Puts a GIF chosen in the picker into the message box instead of sending it (Desktop) | desktop |
 | [`gif-shuffle`](plugins/gif-shuffle) | Adds a button to the GIF picker that sends a random favorite GIF | all |
 | [`global-badges`](plugins/global-badges) | Shows user badges from other Discord client mods on profiles. Warning: Fetches badges from Equibadges (badges.equicord.org). | all |
+| [`hide-attachments`](plugins/hide-attachments) | Hide the attachments and embeds of single messages from their menu. From Vencord's [HideMedia](https://github.com/Vendicated/Vencord/tree/main/src/plugins/hideAttachments) | all |
 | [`hide-composer-buttons`](plugins/hide-composer-buttons) | Hides extra buttons in the message bar (Gift, Voice Message, etc.) | all |
 | [`ignore-calls`](plugins/ignore-calls) | Silences incoming calls from people or DMs you pick, or every call | all |
 | [`member-count`](plugins/member-count) | Shows how many members a server has, and how many are online, in its tooltip in the server list | desktop |
@@ -158,10 +160,12 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`text-replace`](plugins/text-replace) | Rewrites your outgoing messages by find and replace rules | all |
 | [`translate`](plugins/translate) | Translates messages from the message menu, or every message in selected channels, using Kagi or Google. Warning: Sends the text it translates to Kagi or Google. | all |
 | [`typing-indicator`](plugins/typing-indicator) | Shows a typing icon at the end of a channel's row in the channel list while someone types in it (Desktop Phoenix on Windows) | windows |
+| [`unindent`](plugins/unindent) | Trims the indentation shared by every line of a code block. From Vencord's [Unindent](https://github.com/Vendicated/Vencord/tree/main/src/plugins/unindent) | all |
 | [`unsuppress-embeds`](plugins/unsuppress-embeds) | Suppresses or unsuppresses embeds on messages from the message menu | all |
 | [`valid-user`](plugins/valid-user) | Fixes mentions of people Phoenix hasn't loaded showing up as @unknown-user | all |
 | [`view-icons`](plugins/view-icons) | Lets you copy and save avatars opened in the media viewer (Desktop) | desktop |
 | [`view-raw`](plugins/view-raw) | Opens the raw text and JSON of a message, and on Desktop of a channel or a server, in a viewer. Its channel and server menus are from Vencord's [ViewRaw](https://github.com/Vendicated/Vencord/tree/main/src/plugins/viewRaw) | all |
+| [`voice-download`](plugins/voice-download) | Download voice messages from their menu. From Vencord's [VoiceDownload](https://github.com/Vendicated/Vencord/tree/main/src/plugins/voiceDownload) | desktop |
 | [`voice-indicator`](plugins/voice-indicator) | Shows a speaker icon next to the name of anyone in a voice channel you can see | all |
 
 </details>
