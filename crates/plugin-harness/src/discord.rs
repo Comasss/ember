@@ -31,6 +31,8 @@ use crate::{
 
 #[derive(Default)]
 struct Channel {
+   /// A group DM's name; a group DM has one here.
+   group:    Option<String>,
    unread:   bool,
    muted:    bool,
    mentions: u32,
@@ -444,7 +446,9 @@ impl Discord {
       }
       for (id, server) in &self.servers {
          rows.push(Row::new(Table::Guilds, cache::key(*id), &cache::Guild {
-            properties:   cache::Properties {},
+            properties:   cache::Properties {
+               name: Some(server.name.clone()),
+            },
             member_count: u32::try_from(server.members.len()).unwrap_or(u32::MAX),
             joined_at_ms: 0,
          })?);
@@ -474,10 +478,15 @@ impl Discord {
             id:              id.to_string(),
             guild_id:        server.map(|server| server.to_string()),
             nsfw:            false,
-            kind:            u8::from(server.is_none()),
+            kind:            match (server, &channel.group) {
+               (Some(_), _) => 0,
+               (None, None) => 1,
+               (None, Some(_)) => 3,
+            },
             flags:           0,
             position:        0,
             last_message_id: channel.last.map(|last| last.to_string()),
+            name:            channel.group.clone(),
          })?);
          if let Some(last) = channel.last {
             let acked = if channel.unread { last - 1 } else { last };
@@ -570,6 +579,30 @@ impl Discord {
    }
 
    /// A channel of `server`, or a DM without one.
+   /// A group DM named `name`.
+   pub fn add_group(&mut self, name: &str) -> u64 {
+      let id = self.next();
+      self.channels.push((id, Channel {
+         group: Some(name.to_owned()),
+         ..Channel::default()
+      }));
+      id
+   }
+
+   /// Takes the account out of server `id` with no event for it.
+   pub fn lose_server(&mut self, id: u64) {
+      self.servers.retain(|(known, _)| *known != id);
+   }
+
+   /// What server `id` is called.
+   pub fn server_name(&self, id: u64) -> Option<String> {
+      self
+         .servers
+         .iter()
+         .find(|(known, _)| *known == id)
+         .map(|(_, server)| server.name.clone())
+   }
+
    pub fn add_channel(&mut self, server: Option<u64>) -> u64 {
       let id = self.next();
       self.channels.push((id, Channel::default()));

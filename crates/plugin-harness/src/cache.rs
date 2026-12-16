@@ -142,7 +142,10 @@ pub struct Me {
 }
 
 #[derive(Serialize, Deserialize)]
-pub struct Properties {}
+pub struct Properties {
+   #[serde(default, skip_serializing_if = "Option::is_none")]
+   pub name: Option<String>,
+}
 
 #[derive(Serialize, Deserialize)]
 pub struct Guild {
@@ -161,6 +164,9 @@ pub struct Channel {
    pub flags:           u64,
    pub position:        u32,
    pub last_message_id: Option<String>,
+   /// A group DM's name, when it was given one.
+   #[serde(default, skip_serializing_if = "Option::is_none")]
+   pub name:            Option<String>,
 }
 
 /// A channel's row of `read_states`, keyed by the channel.

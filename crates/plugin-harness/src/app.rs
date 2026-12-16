@@ -375,6 +375,14 @@ pub enum Change {
    Ignored { user: u64 },
    /// The account no longer blocks or ignores `user`.
    Forgiven { user: u64 },
+   /// Friend `user` removes the account as a friend.
+   Unfriended { user: u64 },
+   /// `user` takes back the friend request they sent the account.
+   RequestWithdrawn { user: u64 },
+   /// The account is no longer in server `server`.
+   ServerGone { server: u64 },
+   /// The account is no longer in group DM `channel`.
+   GroupGone { channel: u64 },
    /// The rest of the session arrives, with the presences of the friends
    /// [`User::befriend`] made.
    Presences,
@@ -439,6 +447,17 @@ struct JoinedGuild {
 struct NewChannel {
    id:   String,
    nsfw: bool,
+}
+
+#[derive(Serialize)]
+struct GoneGuild {
+   id: String,
+}
+
+#[derive(Serialize)]
+struct GoneChannel {
+   id:     String,
+   r#type: u8,
 }
 
 #[derive(Serialize)]
@@ -541,6 +560,21 @@ impl Change {
          Self::Blocked { user } => ("RELATIONSHIP_ADD", relationship(user, 2, false)),
          Self::Ignored { user } => ("RELATIONSHIP_ADD", relationship(user, 0, true)),
          Self::Forgiven { user } => ("RELATIONSHIP_REMOVE", relationship(user, 0, false)),
+         Self::Unfriended { user } => ("RELATIONSHIP_REMOVE", relationship(user, 1, false)),
+         Self::RequestWithdrawn { user } => ("RELATIONSHIP_REMOVE", relationship(user, 3, false)),
+         Self::ServerGone { server } => {
+            let gone = GoneGuild {
+               id: server.to_string(),
+            };
+            ("GUILD_DELETE", serde_json::to_string(&gone))
+         },
+         Self::GroupGone { channel } => {
+            let gone = GoneChannel {
+               id:     channel.to_string(),
+               r#type: 3,
+            };
+            ("CHANNEL_DELETE", serde_json::to_string(&gone))
+         },
          Self::Presences => {
             let friends = RECORDER
                .discord(|discord| discord.online_friends())
@@ -1191,6 +1225,12 @@ impl App {
       Channel(RECORDER.discord(|discord| discord.add_channel(None)))
    }
 
+   /// A group DM named `name` that the account is in.
+   #[must_use]
+   pub fn group(&self, name: &str) -> Channel {
+      Channel(RECORDER.discord(|discord| discord.add_group(name)))
+   }
+
    /// What the account's message `text` goes out as once the plugin has
    /// seen it, or `None` when the plugin drops it.
    #[must_use]
@@ -1253,6 +1293,19 @@ impl App {
       };
       self.settle();
       serde_json::from_slice(&got).expect("the plugin leaves an answer of the same shape")
+   }
+
+   /// Has the client send `method path` by itself, like `DELETE
+   /// /users/@me/guilds/1` when the account leaves a server, and Discord
+   /// answer it with `status` and no body. The request goes to the fake
+   /// server only.
+   pub fn client_sends(&self, method: &str, path: &str, status: i32) {
+      let url = format!("https://discord.com/api/v9{path}");
+      let _ = discord::observe_request(method, &url, &[], &[]).now_or_pass();
+      if let Some(watched) = discord::watch_response(method, &url) {
+         let _ = discord::run_response_hooks(watched, status, Vec::new());
+      }
+      self.settle();
    }
 
    /// The banners the plugin showed, oldest first.
@@ -1645,6 +1698,20 @@ impl Server {
    #[must_use]
    pub const fn id(self) -> u64 {
       self.0
+   }
+
+   /// What it is called.
+   #[must_use]
+   pub fn name(self) -> String {
+      RECORDER
+         .discord(|discord| discord.server_name(self.0))
+         .unwrap_or_default()
+   }
+
+   /// Takes the account out of it with no event saying so, as when that
+   /// happened while Discord was closed.
+   pub fn lose(self) {
+      RECORDER.discord(|discord| discord.lose_server(self.0));
    }
 
    /// Whether its icon shows the unread dot.
