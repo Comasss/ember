@@ -1,6 +1,7 @@
 //! A started plugin as its tests drive it.
 
 use std::{
+   collections::BTreeMap,
    env,
    process::Command,
    thread,
@@ -496,8 +497,15 @@ pub enum Change {
    /// The account is no longer in group DM `channel`.
    GroupGone { channel: u64 },
    /// The rest of the session arrives, with the presences of the friends
-   /// [`User::befriend`] made.
+   /// [`User::befriend`] made, each online on Desktop.
    Presences,
+   /// `user` is `status`, like `online` or `dnd`, on `clients`, like
+   /// `desktop`, `mobile`, `web` or `embedded`; offline when there are none.
+   Online {
+      user:    u64,
+      status:  &'static str,
+      clients: &'static [&'static str],
+   },
    /// The account's settings change, as [`App::hide_game_activity`] makes
    /// them.
    Settings,
@@ -518,8 +526,21 @@ struct SettingsUpdate {
 
 #[derive(Serialize)]
 struct Presence {
-   user_id: String,
-   status:  &'static str,
+   user_id:       String,
+   status:        &'static str,
+   client_status: BTreeMap<&'static str, &'static str>,
+}
+
+#[derive(Serialize)]
+struct PresenceUser {
+   id: String,
+}
+
+#[derive(Serialize)]
+struct PresenceUpdate {
+   user:          PresenceUser,
+   status:        &'static str,
+   client_status: BTreeMap<&'static str, &'static str>,
 }
 
 #[derive(Serialize)]
@@ -693,8 +714,9 @@ impl Change {
                .into_iter()
                .map(|user| {
                   Presence {
-                     user_id: user.to_string(),
-                     status:  "online",
+                     user_id:       user.to_string(),
+                     status:        "online",
+                     client_status: BTreeMap::from([("desktop", "online")]),
                   }
                })
                .collect();
@@ -702,6 +724,20 @@ impl Change {
                merged_presences: Merged { friends },
             };
             ("READY_SUPPLEMENTAL", serde_json::to_string(&supplemental))
+         },
+         Self::Online {
+            user,
+            status,
+            clients,
+         } => {
+            let update = PresenceUpdate {
+               user:          PresenceUser {
+                  id: user.to_string(),
+               },
+               status:        if clients.is_empty() { "offline" } else { status },
+               client_status: clients.iter().map(|client| (*client, status)).collect(),
+            };
+            ("PRESENCE_UPDATE", serde_json::to_string(&update))
          },
          Self::Settings => {
             // The plugins read the settings from the cache, not the frame.
