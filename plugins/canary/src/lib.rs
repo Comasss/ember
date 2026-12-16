@@ -7,7 +7,13 @@
 
 use std::cell::RefCell;
 
-use exports::ember::plugin::ui_handler;
+use exports::ember::plugin::{
+   message_key_handler::{
+      Arrow,
+      MessageStart,
+   },
+   ui_handler,
+};
 use ember::plugin::{
    entities::Message,
    gateway::{
@@ -41,6 +47,7 @@ use ember::plugin::{
       Node,
       Rendered,
       add_message_action,
+      add_message_keys,
       decorate,
       mount,
    },
@@ -82,6 +89,7 @@ struct Held {
    _decorators: Vec<Decorator>,
    _action:     Option<Action>,
    _heard:      Option<Subscription>,
+   _keys:       Option<Mounted>,
    /// What was said already, so each line is logged once.
    said:        Vec<String>,
 }
@@ -184,6 +192,11 @@ impl Plugin for Canary {
          subscribe(GATEWAY, Event::MessageCreate.name(), all).map_err(|err| err.name().to_owned()),
       );
 
+      held._keys = asked(
+         "message-keys",
+         add_message_keys(0).map_err(|err| err.name().to_owned()),
+      );
+
       let said = HELD.with_borrow_mut(|said| std::mem::take(&mut said.said));
       held.said = said;
       HELD.set(held);
@@ -215,5 +228,10 @@ impl Plugin for Canary {
 
    async fn message_action(_tag: u32, _child: Option<u32>, _message: &Message) {
       say("pressed message-action".to_owned());
+   }
+
+   fn message_key(_tag: u32, _channel: u64, _key: Arrow) -> Option<MessageStart> {
+      say("pressed message-keys".to_owned());
+      None
    }
 }
