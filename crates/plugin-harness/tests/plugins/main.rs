@@ -55,6 +55,7 @@ mod platform_indicators;
 mod questify;
 mod quick_delete;
 mod quick_mention;
+mod quick_reply;
 mod read_all;
 mod relationship_notifier;
 mod reverse_image_search;

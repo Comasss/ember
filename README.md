@@ -138,6 +138,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`questify`](plugins/questify) | Notifies you of new and finished quests, and hides the ones you don't want | all |
 | [`quick-delete`](plugins/quick-delete) | Adds a message action that deletes your message without asking to confirm | all |
 | [`quick-mention`](plugins/quick-mention) | Adds a message action that mentions the message's author in the message box. From Vencord's [QuickMention](https://github.com/Vendicated/Vencord/tree/main/src/plugins/quickMention) | all |
+| [`quick-reply`](plugins/quick-reply) | Ctrl+Up and Ctrl+Down reply to the messages above, Ctrl+Shift+Up and Ctrl+Shift+Down edit your own. From Vencord's [QuickReply](https://github.com/Vendicated/Vencord/tree/main/src/plugins/quickReply) | desktop |
 | [`read-all`](plugins/read-all) | Adds a button under Home in the server list that marks every server as read (Desktop) | desktop |
 | [`relationship-notifier`](plugins/relationship-notifier) | Tells you when a friend, a group DM or a server removes you, also of removals while Discord was closed. From Vencord's [RelationshipNotifier](https://github.com/Vendicated/Vencord/tree/main/src/plugins/relationshipNotifier) | all |
 | [`reverse-image-search`](plugins/reverse-image-search) | Searches the web for an image in a message, from the message menu. Warning: Opens the image's link on the search engine you pick. | all |

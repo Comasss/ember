@@ -52,6 +52,7 @@ members  = [
   "questify",
   "quick-delete",
   "quick-mention",
+  "quick-reply",
   "read-all",
   "relationship-notifier",
   "reverse-image-search",
