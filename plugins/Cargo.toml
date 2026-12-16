@@ -29,6 +29,7 @@ members  = [
   "hide-composer-buttons",
   "ignore-calls",
   "member-count",
+  "message-click-actions",
   "message-latency",
   "message-link-embeds",
   "message-logger",

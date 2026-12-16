@@ -115,6 +115,7 @@ The bundled plugins live in [`plugins/`](plugins/). Each release packs them into
 | [`hide-composer-buttons`](plugins/hide-composer-buttons) | Hides extra buttons in the message bar (Gift, Voice Message, etc.) | all |
 | [`ignore-calls`](plugins/ignore-calls) | Silences incoming calls from people or DMs you pick, or every call | all |
 | [`member-count`](plugins/member-count) | Shows how many members a server has, and how many are online, in its tooltip in the server list | desktop |
+| [`message-click-actions`](plugins/message-click-actions) | Double click a message to reply to it, or your own to edit it. From Vencord's [MessageClickActions](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageClickActions) | all |
 | [`message-latency`](plugins/message-latency) | Marks messages that took long to send with a clock in their header | all |
 | [`message-link-embeds`](plugins/message-link-embeds) | Quotes the messages that Discord message links point to, under the link. From Vencord's [MessageLinkEmbeds](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageLinkEmbeds) | all |
 | [`message-logger`](plugins/message-logger) | Keeps deleted messages on screen in red and shows what edited messages said before. The log stays on this device, with a size limit and a button to clear it. From Vencord's [MessageLogger](https://github.com/Vendicated/Vencord/tree/main/src/plugins/messageLogger) | all |

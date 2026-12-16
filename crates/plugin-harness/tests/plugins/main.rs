@@ -32,6 +32,7 @@ mod global_badges;
 mod hide_composer_buttons;
 mod ignore_calls;
 mod member_count;
+mod message_click_actions;
 mod message_latency;
 mod message_link_embeds;
 mod message_logger;
