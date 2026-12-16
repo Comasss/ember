@@ -158,6 +158,12 @@ pub enum Api {
       channel: u64,
       message: u64,
    },
+   /// Server `server`'s features set to `features`, like pausing its
+   /// invites.
+   ServerFeatures {
+      server:   u64,
+      features: Vec<String>,
+   },
    /// One with no name here yet.
    Other {
       method: Method,
@@ -242,6 +248,19 @@ impl Api {
             server,
             muted: set.muted,
             suppress_everyone: set.suppress_everyone,
+         });
+      }
+      #[derive(Deserialize)]
+      struct Features {
+         features: Vec<String>,
+      }
+      if let (Method::Patch, ["guilds", server]) = (method, &parts[..])
+         && let Ok(server) = server.parse()
+         && let Ok(set) = serde_json::from_slice::<Features>(body)
+      {
+         return Some(Self::ServerFeatures {
+            server,
+            features: set.features,
          });
       }
       if method == Method::Get && path.starts_with("/users/@me/guilds?with_counts=true") {
@@ -1251,6 +1270,17 @@ impl App {
    /// Without an answer a request fails as it does offline.
    pub fn reply(&self, request: Api, status: u16) {
       RECORDER.reply(request, status);
+   }
+
+   /// Answers the plugin's `request` to Discord with `status` and `body` as
+   /// JSON from here on, for requests whose answer the plugin reads.
+   ///
+   /// # Panics
+   ///
+   /// When `body` is not JSON.
+   pub fn answer(&self, request: Api, status: u16, body: &impl Serialize) {
+      let body = serde_json::to_vec(body).expect("the answer is JSON");
+      RECORDER.answer(request, status, body);
    }
 
    /// The row the plugin added to the message menu.
